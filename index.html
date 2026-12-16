@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Root symbiosis lab</title>
-<meta name="claude:search" content="An interactive simulation of a plant and the life in the soil around its roots. Toggle mycorrhizal fungi, nitrogen-fixing rhizobia and soil bacteria, change sunlight, rain and organic matter, and see photosynthesis rise along a light response curve with a compensation point, compare a sun plant with a shade plant, watch sugar flow down to the microbes while water, nitrogen, phosphorus and potassium flow up into the plant. A microscope view zooms into a root hair, a fungal arbuscule and a rhizobia nodule, in 2D or as a rotatable 3D model. A quiz mode tests nutrient cycling with questions that each open a live demonstration. A living cross-section of a rhizosphere, like a biology textbook diagram that moves.">
+<meta name="claude:search" content="An interactive simulation of a plant, its roots and the soil life they trade with. Change partners, light, rain, pH, soil texture and temperature, and watch sugar flow down while water, nitrogen, phosphorus and potassium flow up, with the full nitrogen cycle and root rot. Includes a microscope view of six root and soil scenes in 2D and 3D with real microscopy guides, challenges, an experiment log, sources and a quiz, like a living biology textbook diagram.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
@@ -68,6 +68,33 @@ input[type=range]{width:100%;height:44px;accent-color:var(--leaf)}
 .trade dt{font-weight:700}.trade dd{margin:0;color:var(--mut)}
 .partners button{margin-top:auto;align-self:start}
 [hidden]{display:none!important}
+select{font:600 16px "Nunito Sans",sans-serif;min-height:44px;padding:0 12px;border-radius:22px;border:1.5px solid #5a3c28;background:#3d2718;color:#f6ead9;max-width:100%}
+.scen{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;color:#dcc7b0}
+.tog button.bad.on{background:#a8452e;border-color:#a8452e;color:#fff}
+button.wide{width:100%;border-radius:12px;margin-top:8px}
+.pbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#mbanner{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--leaf);color:#fff;font-weight:600}
+.mguide{margin-top:14px;padding:14px;border-radius:12px;background:#e9f1ea;color:#0f1d1c}
+.mguide h4{font:700 18px Outfit,sans-serif;margin:0 0 8px}
+.mguide dl{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);gap:6px 12px;margin:0;font-size:15px}
+.mguide dt{font-weight:700}.mguide dd{margin:0}.mguide dd.warn{color:#9b2f1f;font-weight:700}
+.kit{color:#b4c8bd;margin:6px 0 0;max-width:75ch;font-size:15px}
+.mis{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:16px}
+.mis article{background:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.mis h3{font-size:19px}.mis p{margin:0;font-size:15.5px;color:var(--mut)}
+.mis article.done{outline:3px solid var(--leaf)}
+.mis .st{font-weight:700;color:var(--leaf)}
+.mis button{margin-top:auto;align-self:start}
+.logbar{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 10px;align-items:center}
+.logbar h2{margin-right:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:700}
+#logfb{width:100%;min-height:120px;font:14px monospace;margin-top:8px}
+.src{columns:2 380px;column-gap:32px;padding-left:20px;margin:16px 0 0}
+.src li{break-inside:avoid;margin-bottom:10px;font-size:15px}
+.src li span{display:block;color:var(--mut);font-size:14px}
 .seg{display:flex;gap:8px;margin:0 0 10px}.seg button{flex:1;padding:0 10px}
 .ppfd{margin:0 0 4px;font-size:14px;color:var(--mut)}
 #lrc{width:100%;height:130px;display:block;margin:6px 0 4px}
@@ -130,7 +157,7 @@ footer{color:var(--mut);font-size:14px}
    <h1>Root symbiosis lab</h1>
    <p>A plant pays the soil in sugar. Fungi, bacteria and rhizobia pay back in water, nitrogen, phosphorus and potassium. Change the partners and the weather, then watch the trade.</p>
   </div>
-  <div class="presets" id="presets"></div>
+  <label class="scen" for="scen">Scenario <select id="scen"></select></label>
   <a class="btn quizlink" href="#quiz">Quiz mode</a>
  </div>
 </header>
@@ -160,16 +187,22 @@ footer{color:var(--mut);font-size:14px}
    <div class="panel">
     <h2>Conditions</h2>
     <div class="seg" role="group" aria-label="Plant type"><button id="pl-sun">Sun plant</button><button id="pl-shade">Shade plant</button></div>
+    <div class="seg" role="group" aria-label="Soil texture"><button id="tx-sand">Sand</button><button id="tx-loam">Loam</button><button id="tx-clay">Clay</button></div>
     <label class="sl">Sunlight<input type="range" id="sun" min="0" max="100" value="80"><output id="sunO"></output></label>
     <p class="ppfd" id="ppfd"></p>
     <canvas id="lrc" aria-label="Light response curve: net photosynthesis against light, with the compensation point marked"></canvas>
     <label class="sl">Rainfall<input type="range" id="rain" min="0" max="100" value="45"><output id="rainO"></output></label>
     <label class="sl">Organic matter<input type="range" id="om" min="0" max="100" value="65"><output id="omO"></output></label>
+    <label class="sl">Soil pH<input type="range" id="ph" min="40" max="90" value="65"><output id="phO"></output></label>
+    <label class="sl">Temperature<input type="range" id="temp" min="0" max="40" value="20"><output id="tempO"></output></label>
+    <button id="dn" class="wide">Day–night cycle: off</button>
    </div>
    <div class="panel">
     <div class="big"><b id="bio">0</b><span>plant size, limited by <span id="limit">—</span></span></div>
     <div class="rows" id="stores"></div>
     <p id="msg"></p>
+    <p id="mbanner" hidden></p>
+    <div class="pbtn"><button id="logit">Log this result</button><a class="btn" href="#challenges" style="border:1.5px solid var(--line)">Challenges</a></div>
    </div>
    <div class="panel">
     <h2>Where the nutrients came from</h2>
@@ -184,20 +217,33 @@ footer{color:var(--mut);font-size:14px}
  <div class="wrap">
   <h2 class="sec">Under the microscope</h2>
   <p class="lede">Zoom from the whole plant down to single cells, where the trading actually happens. The traffic follows the simulation above: switch a partner off there and its cells go quiet here.</p>
-  <div class="mbar"><button data-m="hair" class="on">Root hair</button><button data-m="arb">Fungal arbuscule</button><button data-m="nod">Rhizobia nodule</button><span class="sp"></span><button id="m3d">3D view</button></div>
+  <p class="kit">To try it yourself: a school compound microscope (40 to 400×, ideally 1000× with oil for bacteria), slides and coverslips, a dropper, a new razor blade, and a few stains. Each scene ends with a recipe.</p>
+  <div class="mbar"><button data-m="hair" class="on">Root hair</button><button data-m="arb">Fungal arbuscule</button><button data-m="nod">Rhizobia nodule</button><button data-m="xs">Root cross-section</button><button data-m="tip">Root tip</button><button data-m="agg">Soil crumb</button><span class="sp"></span><button id="m3d">3D view</button></div>
   <div class="mgrid">
    <div class="mstage"><canvas id="mcv" aria-label="Animated microscope view"></canvas><div id="m3" hidden aria-label="Rotatable 3D model"></div>
     <div class="m3c" id="m3c" hidden><button id="mzin" aria-label="Zoom in">Zoom +</button><button id="mzout" aria-label="Zoom out">Zoom −</button><button id="mrv">Reset view</button><p class="mhint">Drag to rotate, scroll to zoom.</p></div>
     <p class="mhint" id="m3msg"></p></div>
-   <div class="mtext"><h3 id="mh"></h3><p class="sc" id="msc"></p><p id="mp"></p><ul id="mul"></ul><div class="live" id="mlive"></div></div>
+   <div class="mtext"><h3 id="mh"></h3><p class="sc" id="msc"></p><p id="mp"></p><ul id="mul"></ul><div class="live" id="mlive"></div><div class="mguide" id="mguide"></div></div>
   </div>
+ </div>
+</section>
+
+<section class="band" id="challenges">
+ <div class="wrap">
+  <h2 class="sec">Challenges</h2>
+  <p class="lede">Missions that need you to think like a soil scientist. Start one, change whatever you like, and the app checks when you have done it.</p>
+  <div class="mis" id="mis"></div>
+  <div class="logbar"><h2>Experiment log</h2><button id="logcopy">Copy as table</button><button id="logclear">Clear</button></div>
+  <p class="lede" style="margin:0 0 8px">Press "Log this result" under the plant readout to add a row. Copy pastes straight into a spreadsheet or report.</p>
+  <div class="scroll"><table id="logt"></table></div>
+  <textarea id="logfb" hidden readonly aria-label="Log text to copy"></textarea>
  </div>
 </section>
 
 <section class="band" id="quiz">
  <div class="wrap">
   <h2 class="sec">Quiz mode: nutrient cycling</h2>
-  <p class="lede">Fourteen questions on how light and nutrients move between soil, microbes and plant. After each answer, play the scenario in the simulation and see the answer happen.</p>
+  <p class="lede"><span id="qcount"></span> questions on how light and nutrients move between soil, microbes and plant. After each answer, play the scenario in the simulation and see the answer happen.</p>
   <div class="qz">
    <div class="qcard"><div class="qn" id="qn"></div><h3 id="qq"></h3><div class="opts" id="qo"></div><p id="why"></p>
     <div class="qact"><button id="qdemo" hidden>Show me in the simulation</button><button id="qnext" class="go" hidden>Next question</button></div></div>
@@ -214,6 +260,14 @@ footer{color:var(--mut);font-size:14px}
  </div>
 </section>
 
+<section class="band" id="sources" style="padding-top:0">
+ <div class="wrap">
+  <h2 class="sec">Sources</h2>
+  <p class="lede">The science in this app, and what each source supports. Model rates are simplified for teaching; the values quoted in text are typical figures from these references.</p>
+  <ol class="src" id="src"></ol>
+ </div>
+</section>
+
 <footer class="band" style="padding-top:0"><div class="wrap">A teaching model: rates are simplified so a growing season plays out in about two minutes. Each dot is a parcel of nutrient, not a single molecule.</div></footer>
 
 <script>
@@ -227,16 +281,19 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- info texts ----------
 const INFO={
  root:['Root','Roots take up water and dissolved nutrients mostly near their tips, through fine root hairs. Each uptake empties the soil right around the root, a depletion zone, especially for slow-moving phosphorus.'],
- hypha:['Mycorrhizal fungus','Arbuscular mycorrhizal threads (hyphae) grow out of the root into soil the root cannot reach. They are far thinner than roots and gather phosphorus and water, trading them for sugar and fats inside root cells. About 80% of land plants have them.'],
+ hypha:['Mycorrhizal fungus','Arbuscular mycorrhizal threads (hyphae) grow out of the root into soil the root cannot reach. They are far thinner than roots and gather phosphorus and water, trading them for sugar and fats inside root cells. About 70% of land plant species host this kind of fungus.'],
  nodule:['Root nodule with rhizobia','Rhizobia bacteria live inside these swellings on legume roots. With the enzyme nitrogenase they turn nitrogen gas from soil air into ammonium for the plant, which pays with sugar. Plenty of nitrate in the soil makes the plant stop forming nodules.'],
  bact:['Rhizosphere bacteria','Bacteria crowd around roots, fed by sugars, amino acids and organic acids the root leaks (exudates). As they decompose organic matter they release mineral nitrogen and phosphorus the plant can absorb. Some also dissolve locked-up phosphate.'],
  om:['Organic matter','Dead leaves, roots and old microbes. Plants cannot use it directly: decomposers must break it down first (mineralisation) to release nitrate, ammonium and phosphate.'],
- N:['Nitrogen','Nitrate dissolves in water and moves freely, so roots can reach it, but rain also washes it below the roots (leaching). Plants need it for proteins and chlorophyll; without it older leaves turn yellow first.'],
+ N:['Nitrate','Nitrate dissolves in water and moves freely, so roots can reach it, but rain also washes it below the roots (leaching). Plants need it for proteins and chlorophyll; without it older leaves turn yellow first.'],
  P:['Phosphorus','Phosphate binds tightly to soil particles and barely moves. A root can only reach what lies a millimetre or two away, which is why fungal threads matter so much. Shortage gives dark, purplish leaves.'],
  K:['Potassium','Potassium ions cling loosely to clay and humus and are released slowly as minerals weather. Plants use potassium to open and close the pores on their leaves and to run enzymes. Without it, older leaves get brown, scorched edges and the plant loses water faster.'],
  W:['Water','Water carries nutrients to the root and keeps the leaves open for photosynthesis. Most of what the plant absorbs leaves again through its leaves (transpiration).'],
  S:['Sugar','Made in the leaves by photosynthesis and sent down the phloem. Part feeds root growth; part is paid out to fungi, rhizobia and bacteria.'],
  leaf:['Leaves','Leaves capture sunlight and turn carbon dioxide and water into sugar. Their colour shows the plant\'s nutrition: pale yellow lower leaves mean nitrogen shortage, purple tints mean phosphorus shortage, drooping means thirst.'],
+ A:['Ammonium','Decomposers release nitrogen as ammonium. Its positive charge makes it cling to clay, so it washes out less than nitrate. Nitrifying bacteria turn it into nitrate; in alkaline soil some escapes as ammonia gas.'],
+ path:['Root rot','Soil-borne pathogens such as Pythium and Fusarium attack root tips and leave brown lesions that stop uptake. Protective bacteria compete with them and make antibiotics, and mycorrhizal fungi prime the plant\'s defences (induced resistance).'],
+ cmn:['Shared fungal network','One fungus can colonise neighbouring plants and link their roots. Experiments show carbon and nutrients can move between plants this way, for example toward shaded seedlings, but how much this matters in real forests is still debated.'],
  sun:['Sunlight','Light powers photosynthesis, the only income in this economy. Less light means less sugar, so the plant can afford fewer partners.']
 };
 
@@ -275,17 +332,20 @@ const NOD=[];{const c=nodes.map((n,i)=>i).filter(i=>nodes[i].o>=1&&nodes[i].y<G+
 const BAC=[];for(let k=0;k<44;k++){const a=Math.floor(rnd()*nodes.length);BAC.push({a,ox:(rnd()-.5)*36,oy:(rnd()-.5)*36,r:rnd()*6.28,x:0,y:0})}
 // organic matter flakes and pebbles
 const OM=[];for(let k=0;k<90;k++)OM.push({x:20+rnd()*960,y:G+8+(rnd()**1.6)*230,r:rnd()*6.28,s:3+rnd()*5});
+const LES=[];{const c=[];nodes.forEach((n,i)=>{if(n.o>=1)c.push(i)});for(let k=0;k<30&&c.length;k++)LES.push(c.splice(Math.floor(rnd()*c.length),1)[0])}
+const SX=905;let bridge=null;
 const PEB=[];for(let k=0;k<70;k++)PEB.push({x:rnd()*W,y:G+20+rnd()*(H-G-20),rx:3+rnd()*9,ry:2+rnd()*6,r:rnd()*3});
 
 // ---------- state ----------
-const S={plant:'sun',myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.65,speed:1,run:true,labels:innerWidth>640};
+const S={ph:6.5,temp:20,tex:'loam',dn:false,path:false,fertUsed:false,plant:'sun',myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.65,speed:1,run:true,labels:innerWidth>640};
 let P,parts,lv,tick,routes,hist,hl,msgT;
 function reset(){
- P={bio:16,C:4,N:4,Ph:2,K:3,Wt:10,rd:.35};
- lv={myco:S.myco?.45:0,rhiz:S.rhiz?.4:0,bact:S.bact?.5:0};
+ P={bio:16,C:4,N:4,Ph:2,K:3,Wt:10,rd:.35,fe:1,mg:1,net:0};S.fertUsed=false;
+ lv={myco:S.myco?.45:0,rhiz:S.rhiz?.4:0,bact:S.bact?.5:0,path:0};
  parts=[];tick=0;hist=[];hl=null;
- routes={Nsoil:0,Nfix:0,Proot:0,Pfun:0,Kroot:0,Kfun:0,Wroot:0,Wfun:0,Cpaid:0,leach:0};
- for(let i=0;i<70;i++)addP('N',30+rnd()*940,G+10+rnd()*(H-G-30));
+ routes={Nsoil:0,Nfix:0,Proot:0,Pfun:0,Kroot:0,Kfun:0,Wroot:0,Wfun:0,Cpaid:0,leach:0,nitr:0,gas:0};
+ for(let i=0;i<40;i++)addP('N',30+rnd()*940,G+10+rnd()*(H-G-30));
+ for(let i=0;i<30;i++)addP('A',30+rnd()*940,G+10+(rnd()**1.3)*(H-G-30));
  for(let i=0;i<70;i++)addP('P',30+rnd()*940,G+10+(rnd()**1.4)*(H-G-40));
  for(let i=0;i<70;i++)addP('K',30+rnd()*940,G+10+(rnd()**1.2)*(H-G-40));
  for(let i=0;i<90;i++)addP('W',30+rnd()*940,G+10+rnd()*(H-G-30));
@@ -307,6 +367,8 @@ function rebuild(){
  visNod=NOD.filter((n,i)=>i<Math.round(lv.rhiz*NOD.length)&&nodes[n].b<=P.rd);
  const nb=Math.round(lv.bact*BAC.length);
  visB=BAC.filter((b,i)=>i<nb&&nodes[b.a].b<=P.rd);
+ let bi=-1,bx=0;visN.forEach(i=>{if(nodes[i].o>=1&&nodes[i].x>bx){bx=nodes[i].x;bi=i}});
+ bridge=bi<0||bx>SX-40?null:[...Array(13)].map((_,k)=>{const t=k/12,n=nodes[bi];return{x:n.x+(SX-6-n.x)*t,y:n.y+(G+55-n.y)*t+Math.sin(k*1.3)*14*(1-Math.abs(t-.5)*2)}});
 }
 function chain(i){const a=[];while(i>=0){a.push({x:nodes[i].x,y:nodes[i].y});i=nodes[i].p}return a}
 const stemTop=()=>G-(40+P.bio*2.1);
@@ -319,59 +381,89 @@ function suff(){
  return{gp,n:cl(P.N/(gp*.6*160)),p:cl(P.Ph/(gp*.25*160)),k:cl(P.K/(gp*.4*160)),w:cl(P.Wt/7)};
 }
 function soilCount(t){let c=0;for(const p of parts)if(p.t==t&&!p.s)c++;return c}
-let soilN=0,soilP=0,soilK=0;
+let soilN=0,soilP=0,soilK=0,soilA=0;
+const DAYL=480;
+const TEX={sand:{w:1.8,n:1.6,k:2,a:1.5,kw:.0008,wl:.85,c:['#6b4e2e','#8a6a44','#a88a5e']},loam:{w:1,n:1,k:1,a:1,kw:.004,wl:.6,c:['#3a2213','#4f3220','#6b4a31']},clay:{w:.5,n:.6,k:.4,a:.3,kw:.007,wl:.45,c:['#3b1e14','#55301f','#734331']}};
+const TX=()=>TEX[S.tex]||TEX.loam;
+const q10=()=>2**((S.temp-20)/10);
+const mtF=()=>cl(q10(),0,3)*(S.temp<5?.25:1);
+const phN=()=>cl((S.ph-4.5)/2);
+const wlF=()=>cl((S.rain-TX().wl)*2.5);
+const hour=()=>(tick/DAYL*24+8)%24;
+const dayNum=()=>Math.floor((tick/DAYL*24+8)/24)+1;
+const dayF=()=>S.dn?Math.max(0,Math.sin(Math.PI*(hour()-6)/12)):1;
+const phAv=()=>{const n=cl(1-((S.ph-6.5)/3)**2,.5,1);return{N:n,A:n,P:cl(1-((S.ph-6.5)/1.6)**2,.15,1),K:S.ph<5.5?.7:1,W:1}};
 // light: slider is squared so the dim end, where the compensation point sits, gets room
 // sun plant: high capacity, high respiration. shade plant: lean respiration, saturates early, photoinhibited in strong light
-const PLANTS={sun:{IK:300,IC:30,PMAX:.03,PI:0},shade:{IK:80,IC:8,PMAX:.016,PI:1600}};
+const PLANTS={sun:{IK:300,IC:30,PMAX:.03,PI:0,TO:25},shade:{IK:80,IC:8,PMAX:.016,PI:1600,TO:20}};
+const tfP=(pl,T=S.temp)=>Math.exp(-(((T-pl.TO)/(T<pl.TO?18:12))**2));
 const PL=()=>PLANTS[S.plant]||PLANTS.sun;
-const RDf=pl=>pl.PMAX*pl.IC/(pl.IC+pl.IK);
-const ppfd=()=>2000*S.sun**2;
-const grossPS=(I,w,pl)=>pl.PMAX*I/(I+pl.IK)*(pl.PI?1/(1+(I/pl.PI)**2):1)*w*(P&&P.bio>=100?.6:1);
+// respiration: equals gross photosynthesis at the compensation point at 20 °C, then doubles every 10 °C (Q10 = 2)
+const RDf=pl=>pl.PMAX*pl.IC/(pl.IC+pl.IK)*tfP(pl,20)*q10();
+const ppfdPeak=()=>2000*S.sun**2;
+const ppfd=()=>ppfdPeak()*dayF();
+const grossPS=(I,w,pl)=>pl.PMAX*I/(I+pl.IK)*tfP(pl)*(pl.PI?1/(1+(I/pl.PI)**2):1)*w*(P&&P.bio>=100?.6:1);
 const netPS=(I,w=1,pl=PL())=>grossPS(I,w,pl)-RDf(pl);
 const maxNet=pl=>{let m=0;for(let i=1;i<=100;i++)m=Math.max(m,netPS(2000*(i/100)**2,1,pl));return m};
-const lightF=()=>cl(netPS(ppfd())/maxNet(PL()));
+const lightF=()=>{const m=maxNet(PL());return m>0?cl(netPS(ppfd())/m):0};
+const compI=pl=>{for(let i=0;i<=400;i++){const I=2000*(i/400)**2;if(netPS(I,1,pl)>=0)return I}return null};
 function step(){
  tick++;
  const f=suff(),leaf=.5+P.bio/18;
  // photosynthesis (saturating light response) minus respiration, then transpiration
  const net=netPS(ppfd(),f.w)*leaf;P.net=net;
  P.C+=net;
- if(P.C<0){P.bio=Math.max(2,P.bio+P.C*.5);P.C=0}P.Wt=Math.max(0,P.Wt-(.012*leaf*S.sun*(1+(1-f.k)*.6)+.002));
+ if(P.C<0){P.bio=Math.max(2,P.bio+P.C*.5);P.C=0}P.Wt=Math.max(0,P.Wt-(.012*leaf*S.sun*dayF()*(1+(1-f.k)*.6)*Math.max(.3,1+(S.temp-20)/25)+.002));
+ const mt=mtF(),wl=wlF(),kbN=S.bact?1:.3;
  // pay partners
  const want={myco:S.myco?.012*lv.myco+.002:0,rhiz:S.rhiz?.016*lv.rhiz+.002:0,bact:S.bact?.006*(.3+P.rd)*(.3+lv.bact):0};
  const tot=want.myco+want.rhiz+want.bact;
  const pay=Math.min(tot,P.C*.4);P.C-=pay;routes.Cpaid+=pay;
  const fr=tot?pay/tot:0;
- const capM=f.p>.95&&soilP>90?.35:1, capR=soilN>90?.25:1;
+ const capM=f.p>.95&&soilP>90?.35:1, capR=(soilN>90?.25:1)*(S.ph<5.5?cl(S.ph-4.6,.1,1):1);
  lv.myco+=((S.myco?fr*capM:0)-lv.myco)*.0025;
  lv.rhiz+=((S.rhiz?fr*capR:0)-lv.rhiz)*.0025;
  lv.bact+=((S.bact?fr*(.4+S.om*.6):0)-lv.bact)*.004;
+ lv.path+=((S.path?cl(1-.55*lv.bact-.45*lv.myco,.05,1):0)-lv.path)*.006;
+ // micronutrients: iron locked up at high pH; magnesium short in acid or sandy soil and when potassium swamps it
+ const feT=cl(1-(S.ph-6.8)*.45,.15,1),mgT=cl((S.ph<5.5?1-(5.5-S.ph)*.6:1)*(S.tex=='sand'?.7:1)*(soilK>110?.6:1),.15,1);
+ P.fe+=(feT-P.fe)*.002;P.mg+=(mgT-P.mg)*.002;
  if(rnd()<pay*14)sugar();
  // growth
- const g=Math.min(f.gp,P.C/2,P.N/.6,P.Ph/.25,P.K/.4);
+ // aluminium toxicity in very acid soil and root rot both cost root tissue, slowing growth
+ const harm=(S.ph<5?.5:S.ph<5.5?.8:1)*(1-.65*lv.path);
+ const g=Math.min(f.gp*(.2+.8*Math.min(P.fe,P.mg))*harm,P.C/2,P.N/.6,P.Ph/.25,P.K/.4);
  if(g>0&&P.bio<100){P.bio+=g;P.C-=g*2;P.N-=g*.6;P.Ph-=g*.25;P.K-=g*.4}
  P.C=Math.min(P.C,12);
  P.rd=cl(.12+P.bio/70,0,1);
  // inputs
  if(rnd()<S.rain*.55)addP('W',20+rnd()*960,G+3);
  const vb=visB.length;
- for(let i=0;i<vb;i++){if(rnd()<.0011*S.om){const b=visB[i];{const v=rnd();addP(v<.6?'N':v<.88?'P':'K',b.x,b.y)}}}
- if(rnd()<.006*S.om){const o=OM[Math.floor(rnd()*OM.length*S.om)];if(o){const v=rnd();addP(v<.6?'N':v<.88?'P':'K',o.x,o.y)}}
- if(rnd()<(S.sandy?.0008:.004)){const q=PEB[Math.floor(rnd()*PEB.length)];addP('K',q.x,q.y)}
- for(const n of visNod){if(rnd()<.0009*lv.rhiz){const p={t:'N',x:nodes[n].x,y:nodes[n].y,s:0};parts.push(p);toPlant(p,chain(n),'fix')}}
- if(tick%15==0){rebuild();soilN=soilCount('N');soilP=soilCount('P');soilK=soilCount('K')}
+ for(let i=0;i<vb;i++){if(rnd()<.0011*S.om*mt){const b=visB[i];{const v=rnd();addP(v<.6?'A':v<.88?'P':'K',b.x,b.y)}}}
+ if(rnd()<.006*S.om*mt){const o=OM[Math.floor(rnd()*OM.length*S.om)];if(o){const v=rnd();addP(v<.6?'A':v<.88?'P':'K',o.x,o.y)}}
+ if(rnd()<TX().kw){const q=PEB[Math.floor(rnd()*PEB.length)];addP('K',q.x,q.y)}
+ for(const n of visNod){if(rnd()<.0009*lv.rhiz){const p={t:'A',x:nodes[n].x,y:nodes[n].y,s:0};parts.push(p);toPlant(p,chain(n),'fix')}}
+ if(bridge&&S.myco&&lv.myco>.25&&rnd()<.012*lv.myco)parts.push({t:rnd()<.6?'S':'P',x:bridge[0].x,y:bridge[0].y,s:1,j:0,path:bridge,cmn:1});
+ if(tick%15==0){rebuild();soilA=soilCount('A');soilN=soilCount('N')+soilA;soilP=soilCount('P');soilK=soilCount('K')}
  // particles
- const room={N:1-P.N/14,P:1-P.Ph/7,K:1-P.K/10,W:1-P.Wt/22};
+ const room={N:1-P.N/14,A:1-P.N/14,P:1-P.Ph/7,K:1-P.K/10,W:1-P.Wt/22};
+ const phM=phAv(),rootM=(S.ph<5?.4:1)*(1-.7*lv.path)*(1-.5*wl),hypM=1-.5*wl,tx=TX();
  for(let k=parts.length-1;k>=0;k--){
   const p=parts[k];
   if(p.s==1){move(p,k);continue}
   if(p.s==2){p.y-=1.2;p.x+=Math.sin(p.y*.08)*.6;if(--p.life<=0)parts.splice(k,1);continue}
-  if(p.t=='N'){p.x+=(rnd()-.5)*1.1;p.y+=(rnd()-.5)*1.1+.06+S.rain*.12}
-  else if(p.t=='K'){p.x+=(rnd()-.5)*.4;p.y+=(rnd()-.5)*.4+.015+S.rain*.05}
-  else if(p.t=='W'){p.x+=(rnd()-.5)*.9;p.y+=(rnd()-.5)*.8+.22+S.rain*.2}
+  if(p.s==3){p.y-=1.3;p.x+=Math.sin(p.y*.1)*.4;if(p.y<G-40)parts.splice(k,1);continue}
+  if(p.t=='N'){p.x+=(rnd()-.5)*1.1;p.y+=(rnd()-.5)*1.1+(.06+S.rain*.12)*tx.n}
+  else if(p.t=='A'){p.x+=(rnd()-.5)*.6;p.y+=(rnd()-.5)*.6+(.02+S.rain*.04)*tx.a}
+  else if(p.t=='K'){p.x+=(rnd()-.5)*.4;p.y+=(rnd()-.5)*.4+(.015+S.rain*.05)*tx.k}
+  else if(p.t=='W'){p.x+=(rnd()-.5)*.9;p.y+=(rnd()-.5)*.8+(.22+S.rain*.2)*tx.w}
   else{p.x+=(rnd()-.5)*.12;p.y+=(rnd()-.5)*.12}
   p.x=cl(p.x,4,W-4);if(p.y<G+3)p.y=G+3;
-  if(p.y>H-3){if(p.t=='N')routes.leach++;parts.splice(k,1);continue}
+  if(p.y>H-3){if(p.t=='N'||p.t=='A')routes.leach++;parts.splice(k,1);continue}
+  // nitrogen cycle: nitrification, ammonia loss at high pH, denitrification when waterlogged
+  if(p.t=='A'&&rnd()<.0012*phN()*mt*(1-wl)*kbN){p.t='N';routes.nitr++}
+  else if(p.t=='A'&&S.ph>7.3&&p.y<G+50&&rnd()<.004*(S.ph-7.3)*mt){p.s=3;routes.gas++;continue}
+  else if(p.t=='N'&&wl>0&&rnd()<.0025*wl*mt*kbN){p.s=3;routes.gas++;continue}
   if(p.t=='W'&&p.y<G+40&&rnd()<.0016*S.sun){parts.splice(k,1);continue}
   // capture
   const r=room[p.t];if(r<=0)continue;
@@ -383,11 +475,11 @@ function step(){
     if(o.k=='r'){
      const n=nodes[o.i],d=Math.hypot(n.x-p.x,n.y-p.y);
      const rad=o.tip?15:9;
-     const pr={N:.14,P:.035,K:.07,W:.08}[p.t]*(o.tip?1:.5);
+     const pr={N:.14,A:.1,P:.035,K:.07,W:.08}[p.t]*(o.tip?1:.5)*phM[p.t]*rootM;
      if(d<rad&&rnd()<pr*r){toPlant(p,[{x:n.x,y:n.y}].concat(chain(o.i)),'root');done=true;break}
     }else{
      const q=o.h.pts[o.j],d=Math.hypot(q.x-p.x,q.y-p.y);
-     const pr={N:.012,P:.07,K:.025,W:.03}[p.t];
+     const pr={N:.012,A:.03,P:.07,K:.025,W:.03}[p.t]*phM[p.t]*hypM;
      if(d<10&&rnd()<pr*r){const path=o.h.pts.slice(0,o.j+1).reverse().concat(chain(o.h.a));toPlant(p,path,'fun');done=true;break}
     }
    }
@@ -402,12 +494,12 @@ function move(p,k){
   if(d<=v){p.x=q.x;p.y=q.y;p.j++;v-=d}else{p.x+=dx/d*v;p.y+=dy/d*v;v=0}
  }
  if(p.j>=p.path.length){
-  if(p.t=='S'){parts.splice(k,1);return}
+  if(p.t=='S'||p.cmn){parts.splice(k,1);return}
   deliver(p);p.s=2;p.life=30;
  }
 }
 function deliver(p){
- if(p.t=='N'){P.N+=1;if(p.src=='fix')routes.Nfix++;else routes.Nsoil++}
+ if(p.t=='N'||p.t=='A'){P.N+=1;if(p.src=='fix')routes.Nfix++;else routes.Nsoil++}
  else if(p.t=='K'){P.K+=1;if(p.src=='fun')routes.Kfun++;else routes.Kroot++}
  else if(p.t=='P'){P.Ph+=1;if(p.src=='fun')routes.Pfun++;else routes.Proot++}
  else{P.Wt+=1;if(p.src=='fun')routes.Wfun++;else routes.Wroot++}
@@ -429,13 +521,16 @@ function draw(){
  ctx.setTransform(sc,0,0,sc,0,0);
  // sky
  const sk=ctx.createLinearGradient(0,0,0,G);
- const b=.35+S.sun*.65;
+ const lf=dayF(),b=(.35+S.sun*.65)*(.12+.88*lf);
  sk.addColorStop(0,`rgb(${70*b|0},${150*b|0},${225*b|0})`);sk.addColorStop(1,`rgb(${185*b|0},${220*b|0},${240*b|0})`);
  ctx.fillStyle=sk;ctx.fillRect(0,0,W,G);
  // sun
- ctx.globalAlpha=.25+S.sun*.75;
- ctx.fillStyle='#ffe58a';ctx.beginPath();ctx.arc(110,80,48+S.sun*14,0,7);ctx.fill();
- ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(110,80,36,0,7);ctx.fill();ctx.globalAlpha=1;
+ let sx=110,sy=80;const hh=hour();
+ if(S.dn){sx=60+880*(hh-6)/12;sy=210-150*Math.sin(Math.PI*(hh-6)/12)}
+ if(lf>0){ctx.globalAlpha=.25+S.sun*.75;
+ ctx.fillStyle='#ffe58a';ctx.beginPath();ctx.arc(sx,sy,48+S.sun*14,0,7);ctx.fill();
+ ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(sx,sy,36,0,7);ctx.fill();ctx.globalAlpha=1}
+ else{ctx.fillStyle='#fff';for(let i=0;i<40;i++)ctx.fillRect((i*137)%W,(i*71)%(G-40),2,2);ctx.fillStyle='#f1efe0';ctx.beginPath();ctx.arc(820,70,26,0,7);ctx.fill();ctx.fillStyle=`rgb(${70*b|0},${150*b|0},${225*b|0})`;ctx.beginPath();ctx.arc(832,62,24,0,7);ctx.fill()}
  // clouds and rain
  if(S.rain>.15){
   ctx.fillStyle=`rgba(235,240,245,${.4+S.rain*.5})`;
@@ -447,7 +542,7 @@ function draw(){
  }
  // soil
  const sg=ctx.createLinearGradient(0,G,0,H);
- sg.addColorStop(0,'#3a2213');sg.addColorStop(.45,'#4f3220');sg.addColorStop(1,'#6b4a31');
+ const sc3=TX().c;sg.addColorStop(0,sc3[0]);sg.addColorStop(.45,sc3[1]);sg.addColorStop(1,sc3[2]);
  ctx.fillStyle=sg;ctx.fillRect(0,G,W,H-G);
  ctx.fillStyle='rgba(0,0,0,.12)';PEB.forEach(p=>{ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.ry,p.r,0,7);ctx.fill()});
  ctx.fillStyle='rgba(160,130,100,.25)';PEB.forEach(p=>{ctx.beginPath();ctx.ellipse(p.x-1,p.y-1,p.rx*.7,p.ry*.6,p.r,0,7);ctx.fill()});
@@ -459,6 +554,10 @@ function draw(){
  ctx.fillStyle='#4b7a2c';ctx.fillRect(0,G-4,W,8);
  ctx.strokeStyle='#5e9a36';ctx.lineWidth=2;ctx.beginPath();
  for(let x=4;x<W;x+=9){if(Math.abs(x-CX)<14)continue;const h=5+((x*7)%9);ctx.moveTo(x,G);ctx.lineTo(x+2,G-h)}ctx.stroke();
+ // waterlogging
+ {const wl=wlF();if(wl>.05){const hgt=(H-G)*wl*.8;ctx.fillStyle='rgba(60,130,190,.28)';ctx.fillRect(0,H-hgt,W,hgt);ctx.fillStyle='rgba(140,200,240,.6)';ctx.fillRect(0,H-hgt,W,2)}}
+ // shared fungal network to a neighbouring seedling
+ drawSeed();
  // rhizosphere glow
  ctx.fillStyle='rgba(255,210,120,.05)';
  for(let k=0;k<visN.length;k+=2){const n=nodes[visN[k]];ctx.beginPath();ctx.arc(n.x,n.y,16,0,7);ctx.fill()}
@@ -478,6 +577,8 @@ function draw(){
  ctx.strokeStyle='rgba(241,223,192,.5)';ctx.lineWidth=.7;ctx.beginPath();
  for(const i of visN){const n=nodes[i];if(kids[i]&&n.b<P.rd-.08)continue;for(let a=0;a<6;a++){const an=a*1.05+i;ctx.moveTo(n.x,n.y);ctx.lineTo(n.x+Math.cos(an)*6,n.y+Math.sin(an)*6)}}
  ctx.stroke();
+ // root rot lesions
+ {const nl=Math.round(lv.path*LES.length);for(let i=0;i<nl;i++){const n=nodes[LES[i]];if(n.b>P.rd)continue;ctx.fillStyle='rgba(95,45,20,.9)';ctx.beginPath();ctx.ellipse(n.x,n.y,6,4,0,0,7);ctx.fill();ctx.fillStyle='#a8452e';ctx.beginPath();ctx.arc(n.x+7,n.y-5,2.2,0,7);ctx.arc(n.x-6,n.y+6,2,0,7);ctx.fill()}}
  // nodules
  visNod.forEach(n=>{const q=nodes[n],r=5+lv.rhiz*3;ctx.fillStyle='#e58aa2';ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();ctx.fillStyle='#ffc9d6';ctx.beginPath();ctx.arc(q.x-r*.3,q.y-r*.35,r*.4,0,7);ctx.fill()});
  // bacteria
@@ -486,8 +587,10 @@ function draw(){
  // particles
  for(const p of parts){
   ctx.globalAlpha=p.s==2?Math.max(0,p.life/30):1;
-  const c={N:'#b57cff',P:'#ff8a1f',K:'#ff4d6d',W:'#3fb6f2',S:'#ffd23f'}[p.t];ctx.fillStyle=c;
-  if(p.t=='K'){ctx.beginPath();ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x+4,p.y+3);ctx.lineTo(p.x-4,p.y+3);ctx.fill()}
+  if(p.s==3){ctx.strokeStyle='rgba(235,240,245,.85)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(p.x,p.y,3.6,0,7);ctx.stroke();continue}
+  const c={N:'#b57cff',A:'#22b8a0',P:'#ff8a1f',K:'#ff4d6d',W:'#3fb6f2',S:'#ffd23f'}[p.t];ctx.fillStyle=c;
+  if(p.t=='A'){ctx.beginPath();ctx.roundRect(p.x-3.4,p.y-3.4,6.8,6.8,2);ctx.fill()}
+  else if(p.t=='K'){ctx.beginPath();ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x+4,p.y+3);ctx.lineTo(p.x-4,p.y+3);ctx.fill()}
   else if(p.t=='N'){ctx.beginPath();ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x+4,p.y);ctx.lineTo(p.x,p.y+4);ctx.lineTo(p.x-4,p.y);ctx.fill()}
   else if(p.t=='W'){ctx.beginPath();ctx.arc(p.x,p.y+1,2.8,0,Math.PI);ctx.lineTo(p.x,p.y-4);ctx.fill()}
   else if(p.t=='S'){ctx.fillRect(p.x-2.6,p.y-2.6,5.2,5.2)}
@@ -513,17 +616,26 @@ function drawPlant(t){
   const nd=1-f.n;h-=nd*age*60;l+=nd*age*22;
   const pd=1-f.p;h+=pd*(1-age*.3)*150;l-=pd*6;
   sat-=droop*20;
+  const chl=Math.max((1-P.fe)*(1-age)*1.3,(1-P.mg)*age*1.3);if(chl>.12){h-=chl*50;l+=chl*22}
   ctx.fillStyle=`hsl(${h},${sat}%,${l}%)`;
   const ang=side*(.55+droop*.9)+(side<0?Math.PI:0);
   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(side>0?(.35+droop*.9):(Math.PI-.35-droop*.9));
   const lw=S.plant=='shade'?.6:.38;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(len*.5,-len*lw,len,0);ctx.quadraticCurveTo(len*.5,len*lw,0,0);ctx.fill();
   const kd=(1-f.k)*age;if(kd>.15){ctx.strokeStyle=`rgba(120,70,25,${Math.min(1,kd*1.4)})`;ctx.lineWidth=1+kd*3.5;ctx.stroke()}
+  if(chl>.12){ctx.strokeStyle='#2f6b25';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(2,0);ctx.lineTo(len*.92,0);for(const t of [.3,.5,.7]){ctx.moveTo(len*t,0);ctx.lineTo(len*(t+.14),-len*lw*.5);ctx.moveTo(len*t,0);ctx.lineTo(len*(t+.14),len*lw*.5)}ctx.stroke()}
   ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(2,0);ctx.lineTo(len*.9,0);ctx.stroke();
   ctx.restore();
  }
  const q=pt(1);
  if(P.bio>70){const r=4+(P.bio-70)*.25;ctx.fillStyle='#fff4f8';for(let a=0;a<6;a++){ctx.beginPath();ctx.ellipse(q.x+Math.cos(a*1.05)*r,q.y+Math.sin(a*1.05)*r,r*.8,r*.5,a*1.05,0,7);ctx.fill()}ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(q.x,q.y,r*.6,0,7);ctx.fill()}
  else{ctx.fillStyle='#4f9a36';ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}
+}
+function drawSeed(){
+ const on=bridge&&S.myco&&lv.myco>.25;
+ if(on){ctx.strokeStyle='rgba(245,240,220,.8)';ctx.lineWidth=1.3;for(const o of [-4,0,4]){ctx.beginPath();bridge.forEach((q,i)=>i?ctx.lineTo(q.x,q.y+o):ctx.moveTo(q.x,q.y+o));ctx.stroke()}}
+ ctx.strokeStyle='#8a6a48';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(SX,G);ctx.lineTo(SX,G+60);ctx.moveTo(SX,G+25);ctx.lineTo(SX-14,G+45);ctx.moveTo(SX,G+30);ctx.lineTo(SX+12,G+52);ctx.stroke();
+ ctx.strokeStyle='#4b8a33';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(SX,G);ctx.lineTo(SX,G-32);ctx.stroke();
+ ctx.fillStyle='#6aa84f';for(const sd of [-1,1]){ctx.beginPath();ctx.ellipse(SX+sd*9,G-30,10,4.5,sd*.4,0,7);ctx.fill()}
 }
 function label(x,y,txt,ax,ay){
  const fs=Math.max(15,14*W/cv.clientWidth);ctx.font=`600 ${fs}px "Nunito Sans",sans-serif`;
@@ -541,7 +653,11 @@ function drawLabels(){
  if(visB.length){const b=visB[Math.min(3,visB.length-1)];label(b.x+20,b.y+26,'Bacteria',b.x,b.y)}
  let tip=null;for(const i of visN){const n=nodes[i];if(!kids[i]&&(!tip||n.y>tip.y))tip=n}
  if(tip)label(tip.x+14,Math.min(H-30,tip.y+8),'Root tip and hairs',tip.x,tip.y);
- if(S.om>.15)label(830,G+16,'Organic matter',870,G+40);
+ if(S.om>.15)label(700,G+16,'Organic matter',760,G+40);
+ if(bridge&&S.myco&&lv.myco>.25){const q=bridge[8];label(q.x-40,q.y+40,'Shared fungal network',q.x,q.y)}
+ label(SX-110,G-90,'Neighbour seedling',SX,G-30);
+ if(lv.path>.15){const n=nodes[LES[0]];label(n.x-170,n.y+30,'Root rot lesion',n.x,n.y)}
+ if(wlF()>.2)label(20,H-60,'Waterlogged: no air in the pores',60,H-20);
 }
 function drawHL(){
  ctx.strokeStyle='#ffe14d';ctx.lineWidth=3;
@@ -559,6 +675,7 @@ cv.addEventListener('click',e=>{
  let best=null,bd=1e9;
  const test=(k,px,py,bias=0)=>{const d=Math.hypot(px-x,py-y)-bias;if(d<bd){bd=d;best=k}};
  if(y<G){
+  if(x>SX-45)return show('cmn');
   if(Math.hypot(x-110,y-80)<70)return show('sun');
   if(Math.abs(x-CX)<90&&y>stemTop()-20)return show('leaf');
   return show('sun');
@@ -568,13 +685,16 @@ cv.addEventListener('click',e=>{
  visB.forEach(b=>test('bact',b.x,b.y,2));
  visH.forEach(h=>{for(let j=1;j<h.len;j+=2)test('hypha',h.pts[j].x,h.pts[j].y)});
  visN.forEach(i=>test('root',nodes[i].x,nodes[i].y,2));
+ LES.slice(0,Math.round(lv.path*LES.length)).forEach(i=>test('path',nodes[i].x,nodes[i].y,6));
+ if(bridge&&S.myco&&lv.myco>.25)bridge.forEach(q=>test('cmn',q.x,q.y,2));
+ if(x>SX-30&&y<G+70)best='cmn',bd=0;
  if(bd>26)best=S.om>.1?'om':'root';
  show(best);
 });
 function show(k){
  const [h,p]=INFO[k];$('#inspect').innerHTML=`<h3></h3><p></p>`;
  $('#inspect h3').textContent=h;$('#inspect p').textContent=p;
- const zm={root:'hair',hypha:'arb',nodule:'nod'}[k];
+ const zm={root:'hair',hypha:'arb',nodule:'nod',bact:'tip',path:'tip',A:'agg',N:'agg',om:'agg'}[k];
  if(zm){const b=document.createElement('button');b.textContent='Zoom in under the microscope';b.className='zoom';b.onclick=()=>openMicro(zm);$('#inspect').append(b)}
  hl={k,until:performance.now()+2500};
 }
@@ -594,6 +714,8 @@ $('#partnerTog').innerHTML=PARTNERS.filter(p=>p.k).map(p=>`<button id="t-${p.k}"
 $('#cards').innerHTML=PARTNERS.map(p=>`<article><h3>${p.name}</h3><dl class="trade"><dt>Gives</dt><dd>${p.gives}</dd><dt>Gets</dt><dd>${p.gets}</dd></dl><p>${p.txt}</p><button data-hl="${p.hk}">Show in the scene</button></article>`).join('');
 document.querySelectorAll('[data-hl]').forEach(b=>b.onclick=()=>{show(b.dataset.hl);cv.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})});
 PARTNERS.filter(p=>p.k).forEach(p=>$('#t-'+p.k).onclick=()=>{S[p.k]=!S[p.k];syncUI()});
+$('#partnerTog').insertAdjacentHTML('beforeend','<button id="t-path" class="bad" aria-pressed="false"><span>Root rot pathogen</span><small></small></button>');
+$('#t-path').onclick=()=>{S.path=!S.path;syncUI()};
 
 const PRESETS=[
  ['Living soil',{myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.65}],
@@ -601,21 +723,28 @@ const PRESETS=[
  ['Drought',{myco:true,rhiz:true,bact:true,sun:.95,rain:.03,om:.5}],
  ['Heavy fertiliser',{myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.4,fert:true}],
  ['Shade',{myco:true,rhiz:true,bact:true,sun:.2,rain:.45,om:.65}],
- ['Low potassium',{myco:true,rhiz:true,bact:true,sun:.8,rain:.7,om:.15,lowK:true}],
+ ['Low potassium',{myco:true,rhiz:true,bact:true,sun:.8,rain:.7,om:.15,lowK:true,tex:'sand'}],
  ['Downpour',{myco:true,rhiz:true,bact:true,sun:.7,rain:1,om:.65}],
  ['Dusk',{myco:true,rhiz:true,bact:true,sun:.1,rain:.3,om:.65}],
- ['Forest floor',{myco:true,rhiz:true,bact:true,sun:.2,rain:.5,om:.85,plant:'shade'}]
+ ['Forest floor',{myco:true,rhiz:true,bact:true,sun:.2,rain:.5,om:.85,plant:'shade'}],
+ ['Acid soil (pH 4.8)',{myco:true,rhiz:true,bact:true,sun:.8,rain:.5,om:.5,ph:4.8}],
+ ['Chalky soil (pH 8.2)',{myco:true,rhiz:true,bact:true,sun:.8,rain:.4,om:.5,ph:8.2}],
+ ['Waterlogged clay',{myco:true,rhiz:true,bact:true,sun:.7,rain:.95,om:.65,tex:'clay'}],
+ ['Root rot',{myco:false,rhiz:true,bact:false,sun:.8,rain:.55,om:.65,path:true}],
+ ['Cold spring (8 °C)',{myco:true,rhiz:true,bact:true,sun:.7,rain:.5,om:.65,temp:8}],
+ ['Heatwave (35 °C)',{myco:true,rhiz:true,bact:true,sun:.95,rain:.3,om:.65,temp:35}],
+ ['Day and night',{myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.65,dn:true}]
 ];
-$('#presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
+$('#scen').innerHTML='<option value="" disabled selected>Choose one</option>'+PRESETS.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');
+$('#scen').onchange=e=>preset(+e.target.value);
 function preset(i){
- const p=PRESETS[i][1];Object.assign(S,p);delete S.fert;delete S.lowK;S.sandy=!!p.lowK;reset();
- if(p.fert){fert('N',90);fert('P',60);fert('K',50)}
+ const p=PRESETS[i][1];Object.assign(S,{ph:6.5,temp:20,tex:'loam',dn:false,path:false},p);delete S.fert;delete S.lowK;reset();
+ if(p.fert){fert('N',45);fert('A',45);fert('P',60);fert('K',50)}
  if(p.lowK){parts=parts.filter(q=>q.t!='K'||rnd()<.12);P.K=.6}
- syncUI();
+ S.fertUsed=!!p.fert;$('#scen').value=i;syncUI();
 }
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>preset(+b.dataset.p));
-function fert(t,n){for(let i=0;i<n;i++)addP(t,30+rnd()*940,G+4+rnd()*40)}
-$('#fertN').onclick=()=>fert('N',40);
+function fert(t,n){S.fertUsed=true;for(let i=0;i<n;i++)addP(t,30+rnd()*940,G+4+rnd()*40)}
+$('#fertN').onclick=()=>{fert('N',20);fert('A',20)};
 $('#fertP').onclick=()=>fert('P',30);
 $('#fertK').onclick=()=>fert('K',30);
 ['sun','rain','om'].forEach(k=>$('#'+k).oninput=e=>{S[k]=e.target.value/100;syncUI()});
@@ -624,10 +753,18 @@ $('#speed').onclick=()=>{S.speed=S.speed==1?3:S.speed==3?6:1;syncUI()};
 $('#reset').onclick=()=>{reset();syncUI()};
 $('#labels').onclick=()=>{S.labels=!S.labels;syncUI()};
 ['sun','shade'].forEach(k=>$('#pl-'+k).onclick=()=>{S.plant=k;syncUI()});
+['sand','loam','clay'].forEach(k=>$('#tx-'+k).onclick=()=>{S.tex=k;syncUI()});
+$('#ph').oninput=e=>{S.ph=e.target.value/10;syncUI()};
+$('#temp').oninput=e=>{S.temp=+e.target.value;syncUI()};
+$('#dn').onclick=()=>{S.dn=!S.dn;syncUI()};
 function syncUI(){
  ['sun','shade'].forEach(k=>{const b=$('#pl-'+k);b.classList.toggle('on',S.plant==k);b.setAttribute('aria-pressed',S.plant==k)});
+ ['sand','loam','clay'].forEach(k=>{const b=$('#tx-'+k);b.classList.toggle('on',S.tex==k);b.setAttribute('aria-pressed',S.tex==k)});
+ $('#ph').value=Math.round(S.ph*10);$('#phO').textContent=S.ph.toFixed(1);$('#temp').value=S.temp;$('#tempO').textContent=S.temp+' °C';
+ $('#dn').textContent='Day–night cycle: '+(S.dn?'on':'off');$('#dn').classList.toggle('on',S.dn);$('#dn').setAttribute('aria-pressed',S.dn);
+ {const b=$('#t-path');b.classList.toggle('on',S.path);b.setAttribute('aria-pressed',S.path);b.querySelector('small').textContent=S.path?'Present':'Absent'}
  ['sun','rain','om'].forEach(k=>{$('#'+k).value=Math.round(S[k]*100);$('#'+k+'O').textContent=Math.round(S[k]*100)+'%'});
- $('#sunO').textContent=Math.round(ppfd()).toLocaleString();
+ $('#sunO').textContent=Math.round(ppfdPeak()).toLocaleString();
  lcurve();
  PARTNERS.filter(p=>p.k).forEach(p=>{const b=$('#t-'+p.k);b.classList.toggle('on',S[p.k]);b.setAttribute('aria-pressed',S[p.k]);b.querySelector('small').textContent=S[p.k]?'On':'Off'});
  $('#play').textContent=S.run?'Pause':'Play';$('#play').classList.toggle('on',S.run);
@@ -637,16 +774,19 @@ function syncUI(){
 const row=(c,name,v,max,txt)=>`<div class="row"><span><span class="dot" style="background:${c}"></span>${name}</span><i><span style="width:${cl(v/max)*100}%;background:${c}"></span></i><em>${txt}</em></div>`;
 function panel(){
  const f=suff();
- $('#day').textContent='Day '+Math.floor(tick/60);
+ $('#day').textContent='Day '+dayNum()+(S.dn?', '+String(Math.floor(hour())).padStart(2,'0')+':00':'');
+ mission();
  $('#bio').textContent=Math.round(P.bio);
  lcurve();
- const lim=[['light',lightF()],['water',f.w],['nitrogen',f.n],['phosphorus',f.p],['potassium',f.k]].sort((a,b)=>a[1]-b[1])[0];
+ const lim=[['light',lightF()],['water',f.w],['nitrogen',f.n],['phosphorus',f.p],['potassium',f.k],['iron',P.fe],['magnesium',P.mg],['root damage',1-lv.path]].sort((a,b)=>a[1]-b[1])[0];
  $('#limit').textContent=P.bio>=99.5?'nothing: fully grown':lim[0];
  $('#stores').innerHTML=
   row('var(--cW)','Water',f.w,1,Math.round(f.w*100)+'%')+
   row('var(--cN)','Nitrogen',f.n,1,Math.round(f.n*100)+'%')+
   row('var(--cP)','Phosphorus',f.p,1,Math.round(f.p*100)+'%')+
   row('var(--cK)','Potassium',f.k,1,Math.round(f.k*100)+'%')+
+  row('#c0652b','Iron',P.fe,1,Math.round(P.fe*100)+'%')+
+  row('#5fbf7a','Magnesium',P.mg,1,Math.round(P.mg*100)+'%')+
   row('var(--cS)','Sugar',P.C,12,Math.round(P.C/12*100)+'%');
  const tot=Math.max(1,routes.Nsoil+routes.Nfix,routes.Proot+routes.Pfun,routes.Kroot+routes.Kfun,routes.Wroot+routes.Wfun);
  $('#routes').innerHTML=
@@ -658,12 +798,22 @@ function panel(){
   row('var(--cK)','K via fungi',routes.Kfun,tot,routes.Kfun)+
   row('var(--cW)','Water via roots',routes.Wroot,tot,routes.Wroot)+
   row('var(--cW)','Water via fungi',routes.Wfun,tot,routes.Wfun)+
-  row('#c9a27e','N washed away',routes.leach,tot,routes.leach);
+  row('#22b8a0','Ammonium turned to nitrate',routes.nitr,tot,routes.nitr)+
+  row('#c9a27e','N washed away',routes.leach,tot,routes.leach)+
+  row('#9aa7ad','N lost to air as gas',routes.gas,tot,routes.gas);
  // message
  let m;
  const I=ppfd();
- const IC=PL().IC;
- if(P.net<0)m=I<IC?`Below the light compensation point (about ${IC} µmol): respiration burns more sugar than the leaves make, so the plant eats into its reserves and shrinks.`:'Light is above the compensation point, but the thirsty plant has closed its leaf pores, so respiration still outpaces photosynthesis.';
+ const IC=Math.round(compI(PL())||2000),wl=wlF();
+ if(S.dn&&dayF()==0)m='Night: no light, so photosynthesis stops while respiration carries on. The plant lives on sugar stored during the day.';
+ else if(S.ph<5)m='Very acid soil: aluminium dissolves and injures root tips, phosphate is locked up by iron and aluminium, and rhizobia struggle to form nodules.';
+ else if(S.ph>7.8)m='Alkaline soil: iron and phosphate are locked up, so the youngest leaves yellow between green veins, and ammonium escapes as ammonia gas.';
+ else if(wl>.4)m='Waterlogged soil: water fills the pores, roots and fungi run short of oxygen, and denitrifying bacteria turn nitrate into gas that escapes.';
+ else if(S.path&&lv.path>.3)m=(S.bact||S.myco)?'Root rot is attacking, but protective microbes are building up: watch the lesions shrink.':'Root rot is spreading: brown lesions on the roots cut uptake. Switch on soil bacteria and fungi to fight back.';
+ else if(S.temp>=32)m='Heat: respiration roughly doubles every 10 °C, so the compensation point climbs and less sugar is left over.';
+ else if(S.temp<=10)m='Cold soil: microbes slow right down, so little nitrogen is released from organic matter.';
+ else if(P.mg<.6)m='Magnesium is short: older leaves yellow between green veins, because magnesium sits at the heart of chlorophyll and moves to new leaves.';
+ else if(P.net<0)m=I<IC?`Below the light compensation point (about ${IC} µmol): respiration burns more sugar than the leaves make, so the plant eats into its reserves and shrinks.`:'Light is above the compensation point, but the thirsty plant has closed its leaf pores, so respiration still outpaces photosynthesis.';
  else if(S.plant=='shade'&&I>1000)m='Too bright for a shade plant: strong light damages its photosynthesis machinery (photoinhibition), so it makes far less sugar than a sun plant would here.';
  else if(S.plant=='shade'&&I<250)m='Dim light suits a shade plant: it respires so little that even forest-floor light leaves a sugar surplus.';
  else if(I<250)m='Dim light: the plant only just clears its own respiration, has little sugar to pay its partners, and they fade.';
@@ -683,8 +833,8 @@ function lcurve(){
  if(c.width!=Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
  const ink=getComputedStyle(document.body).color,L=8,Rr=w-8,T=16,B=h-30;
- const pl=PL(),ot=PLANTS[S.plant=='shade'?'sun':'shade'],IC=pl.IC;
- const mxN=Math.max(maxNet(pl),maxNet(ot)),mnN=-Math.max(RDf(pl),RDf(ot)),X=I=>L+Math.sqrt(I/2000)*(Rr-L),Y=v=>T+(mxN-v)/(mxN-mnN)*(B-T);
+ const pl=PL(),ot=PLANTS[S.plant=='shade'?'sun':'shade'],ICr=compI(pl),IC=ICr??2000;
+ const mxN=Math.max(maxNet(pl),maxNet(ot),1e-4),mnN=-Math.max(RDf(pl),RDf(ot)),X=I=>L+Math.sqrt(I/2000)*(Rr-L),Y=v=>T+(mxN-v)/(mxN-mnN)*(B-T);
  x.font='13px "Nunito Sans",sans-serif';x.lineWidth=1;
  x.fillStyle='rgba(192,69,63,.14)';x.fillRect(L,Y(0),X(IC)-L,B-Y(0));
  x.strokeStyle=ink;x.globalAlpha=.35;x.beginPath();x.moveTo(L,Y(0));x.lineTo(Rr,Y(0));x.stroke();x.globalAlpha=1;
@@ -695,7 +845,7 @@ function lcurve(){
  x.fillStyle=ink;x.textAlign='right';x.fillText(S.plant=='shade'?'Sun plant':'Shade plant',Rr,Y(netPS(2000,1,ot))+(S.plant=='shade'?-6:14));x.textAlign='left';x.globalAlpha=1;
  x.strokeStyle='#3f8f3a';x.lineWidth=2.5;crv(pl);
  x.setLineDash([4,4]);x.strokeStyle='#c0453f';x.lineWidth=1.5;x.beginPath();x.moveTo(X(IC),T-6);x.lineTo(X(IC),B);x.stroke();x.setLineDash([]);
- x.fillStyle='#c0453f';x.fillText(`Compensation point ≈${IC}`,X(IC)+5,T-3);
+ x.fillStyle='#c0453f';x.textAlign=IC>900?'right':'left';x.fillText(ICr==null?'No net gain at this temperature':`Compensation point ≈${Math.round(IC)}`,IC>900?X(IC)-5:X(IC)+5,T-3);x.textAlign='left';
  const I=ppfd(),w0=P?suff().w:1,v=netPS(I,w0);
  $('#ppfd').textContent=`${Math.round(I).toLocaleString()} µmol photons/m²/s (full sun is about 2,000): ${v<0?'net loss, respiration exceeds photosynthesis':I<250?'small net gain':'net sugar gain'}.`;
  x.fillStyle=v<0?'#c0453f':'#ff8a1f';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(X(I),Y(Math.max(mnN,v)),6.5,0,7);x.fill();x.stroke();
@@ -743,11 +893,31 @@ const QZ=[
   w:'Photosynthesis is still running; it just only covers respiration. Below about 20–50 µmol photons/m²/s for many crops (5–10 for shade plants) the plant runs at a loss; above it there is sugar for growth and for partners.',d:7},
  {q:'Why can a shade plant keep growing on a dim forest floor where a crop plant starves?',o:['It photosynthesises faster in full sun','It burns less sugar in respiration, so its compensation point is lower','It does not need sugar to grow','It stops respiring altogether'],a:1,
   w:'Shade plants run a lean metabolism, with thin, broad leaves and low respiration, so they break even at about 5–10 µmol instead of 20–50. The trade-off: in full sun they saturate early and strong light damages them. Switch between Sun plant and Shade plant to compare the two curves.',d:8},
+ {q:'At which soil pH is phosphate easiest for roots to get?',o:['4.5','About 6 to 7','8.5','pH makes no difference'],a:1,
+  w:'In acid soil phosphate binds to iron and aluminium; in alkaline soil it binds to calcium. It is most available between about 6 and 7.',d:9},
+ {q:'Which microbes turn ammonium into nitrate?',o:['Rhizobia','Nitrifying bacteria','Mycorrhizal fungi','Denitrifying bacteria'],a:1,
+  w:'Nitrifying bacteria and archaea oxidise ammonium to nitrite and then nitrate for energy. They need oxygen and slow down in cold or acid soil. Watch the "ammonium turned to nitrate" bar.',d:0},
+ {q:'A field stays waterlogged for a week. Where does much of its nitrate go?',o:['Into the plant faster','Into the air as nitrogen gases','It turns into phosphate','Nowhere: it is stored safely'],a:1,
+  w:'With the pores full of water, oxygen runs out and denitrifying bacteria breathe nitrate instead, releasing nitrogen gas and nitrous oxide, a strong greenhouse gas.',d:11},
+ {q:'In chalky, alkaline soil the youngest leaves turn yellow but their veins stay green. What is short?',o:['Iron','Nitrogen','Water','Potassium'],a:0,
+  w:'Iron is locked up at high pH, and the plant cannot move iron out of old leaves, so new leaves show it first. Nitrogen shortage yellows the old leaves instead.',d:10},
+ {q:'Older leaves turn yellow between green veins. Which nutrient is the likeliest cause?',o:['Magnesium','Iron','Phosphorus','Sugar'],a:0,
+  w:'Magnesium sits at the centre of chlorophyll and moves within the plant, so old leaves are stripped first. Acid or sandy soils and heavy potassium dressings make it worse.',d:5},
+ {q:'What happens to the light compensation point on a hot day?',o:['It falls','It rises, because respiration speeds up more than photosynthesis','It disappears','It stays the same'],a:1,
+  w:'Respiration roughly doubles for every 10 °C, while photosynthesis has an optimum. The plant needs more light just to break even. Watch the dashed line move on the light chart.',d:14},
+ {q:'How do beneficial soil bacteria protect roots from root rot?',o:['They eat the roots first','They compete for space and food, make antibiotics and prime plant defences','They raise the soil temperature','They block sunlight'],a:1,
+  w:'Root-colonising bacteria such as Pseudomonas and Bacillus crowd out pathogens, make antibiotics and trigger induced systemic resistance in the plant.',d:12},
+ {q:'What does the Casparian strip in the root endodermis do?',o:['Stores sugar','Forces water and ions through a living membrane before they reach the xylem','Fixes nitrogen','Anchors the root'],a:1,
+  w:'This waxy band seals the walls between endodermis cells, so nothing slips into the plant\'s plumbing without passing a membrane that can choose what enters.',m:'xs'},
+ {q:'Amoebae in soil eat bacteria. How does that help plants?',o:['It does not','Bacteria hold more nitrogen than the amoebae need, so the surplus is released as ammonium','Amoebae photosynthesise','Amoebae fix nitrogen'],a:1,
+  w:'This is the microbial loop: grazers release the nitrogen locked in bacterial bodies, close to the roots that need it.',m:'agg'},
+ {q:'Why do root tips shed border cells and slime?',o:['To ease the way through soil and decoy pathogens','To store nitrogen','To photosynthesise','To attract earthworms'],a:0,
+  w:'Mucilage lubricates the tip and holds water; detached border cells trap and distract pathogens and feed helpful microbes.',m:'tip'},
  {q:'In a drought, how do mycorrhizal fungi help most?',o:['They make rain','Their fine threads reach water in pores too small for roots','They close the leaf pores','They fix water from the air'],a:1,
   w:'Hyphae are a few thousandths of a millimetre wide and explore far more soil per gram than roots, including water held in tiny pores.',d:2}
 ];
 let qi=0,qorder=[],qres=[];
-function qstart(){qorder=QZ.map((_,i)=>i).sort(()=>Math.random()-.5);qi=0;qres=[];qrender()}
+function qstart(){$('#qcount').textContent=QZ.length;qorder=QZ.map((_,i)=>i).sort(()=>Math.random()-.5);qi=0;qres=[];qrender()}
 function qrender(){
  const done=qi>=qorder.length;
  $('#qsteps').innerHTML=qorder.map((_,i)=>`<i class="${qres[i]===true?'ok':qres[i]===false?'no':i==qi?'cur':''}"></i>`).join('');
@@ -773,7 +943,7 @@ function qanswer(i){
  const Q=QZ[qorder[qi]],ok=i==Q.a;qres[qi]=ok;
  $('#qo').querySelectorAll('button').forEach((b,j)=>{b.disabled=true;if(j==Q.a)b.classList.add('ok');else if(j==i)b.classList.add('no')});
  $('#why').textContent=(ok?'Correct. ':'Not quite. ')+Q.w;
- $('#qdemo').hidden=false;$('#qdemo').textContent='Show me: '+PRESETS[Q.d][0];
+ $('#qdemo').hidden=false;$('#qdemo').textContent=Q.m?'Show me under the microscope':'Show me: '+PRESETS[Q.d][0];
  $('#qnext').hidden=false;$('#qnext').textContent=qi==qorder.length-1?'See my score':'Next question';
  $('#qs').textContent=qres.filter(Boolean).length;
  $('#qsteps').children[qi].className=ok?'ok':'no';
@@ -781,20 +951,20 @@ function qanswer(i){
 }
 $('#qnext').onclick=()=>{qi++;qrender();($('#qo button')||$('#qrestart')).focus({preventScroll:true})};
 $('#qrestart').onclick=qstart;
-$('#qdemo').onclick=()=>{const Q=QZ[qorder[qi]];preset(Q.d);if(!S.run){S.run=true;syncUI()}S.speed=3;syncUI();cv.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})};
+$('#qdemo').onclick=()=>{const Q=QZ[qorder[qi]];if(Q.m)return openMicro(Q.m);preset(Q.d);if(!S.run){S.run=true;syncUI()}S.speed=3;syncUI();cv.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})};
 qstart();
 
 // ---------- microscope ----------
 const mcv=$('#mcv'),mx=mcv.getContext('2d'),MW=1000,MH=600;
 let mScene='hair',m3on=false,mVis=false,mp=[];
 const avail=t=>cl((t=='N'?soilN:t=='P'?soilP:soilK)/70,.15,1.6);
-const COL={N:'#b57cff',P:'#ff8a1f',K:'#ff4d6d',H:'#fff3a0',S:'#ffd23f',N2:'#5fa8ff',O:'#ff6b6b'};
+const COL={A:'#22b8a0',N:'#b57cff',P:'#ff8a1f',K:'#ff4d6d',H:'#fff3a0',S:'#ffd23f',N2:'#5fa8ff',O:'#ff6b6b'};
 const MTX={
  hair:{h:'Root hair: ions crossing a membrane',sc:'One cell, about 0.01 mm wide',
   p:'A root hair is a single cell pushed out from the root surface. Nutrients enter as dissolved ions, and the cell spends energy to pull them in, often against the concentration gradient.',
   li:[['H','Proton pumps burn ATP to push H⁺ out, charging the membrane like a battery.'],['K','K⁺ flows in through channels, drawn by the negative charge inside.'],['N','Nitrate rides in together with H⁺ through symporters.'],['P','Phosphate uses symporters too, but only once it reaches the hair: it barely moves in soil.']]},
  arb:{h:'Arbuscule: a fungus inside a root cell',sc:'One cortex cell, about 0.05 mm across',
-  p:'The fungal thread pushes through the cell wall and branches into a tiny tree, the arbuscule. It never breaks the plant\'s membrane, which wraps every branch and makes a huge surface for trade. Each arbuscule lives about a week, then the plant digests it and a new one forms.',
+  p:'The fungal thread pushes through the cell wall and branches into a tiny tree, the arbuscule. It never breaks the plant\'s membrane, which wraps every branch and makes a huge surface for trade. Each arbuscule lives only days to a couple of weeks, then collapses and a new one forms.',
   li:[['P','Phosphate gathered far out in the soil is released to the plant across the wrapped membrane.'],['S','Sugar and fatty acids flow the other way: the fungus cannot make its own fats.'],['K','Some potassium and water also come in through the fungus.']]},
  nod:{h:'Nodule: a nitrogen factory',sc:'Whole nodule, 2 to 3 mm across',
   p:'The pink centre is packed with infected cells, each holding thousands of rhizobia changed into bacteroids. Leghaemoglobin, a plant protein related to our haemoglobin, makes it pink: it holds oxygen at a low level, because nitrogenase is destroyed by oxygen.',
@@ -805,12 +975,15 @@ function mtext(){
  $('#mul').innerHTML=d.li.map(([c])=>`<li><i style="background:${COL[c]}"></i><span></span></li>`).join('');
  $('#mul').querySelectorAll('span').forEach((e,i)=>e.textContent=d.li[i][1]);
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==mScene));
- mlive();
+ mlive();mguide();
 }
 function mlive(){
  let t;
  if(mScene=='hair')t=`In the simulation now: ${soilN} nitrate, ${soilP} phosphate and ${soilK} potassium parcels in the soil set how busy these transporters are.`;
  else if(mScene=='arb')t=S.myco?`In the simulation now: the fungus is at ${Math.round(lv.myco*100)}% strength.`:'Mycorrhizal fungi are switched off in the simulation, so the arbuscule has collapsed.';
+ else if(mScene=='xs'){const n=routes.Nsoil+routes.Nfix+routes.Proot+routes.Pfun+routes.Kroot+routes.Kfun+routes.Wroot+routes.Wfun;t=`So far the plant has absorbed ${n} parcels of water and nutrients, and every one crossed a living membrane at the endodermis.`}
+ else if(mScene=='tip')t=S.path?(lv.bact>.3||lv.myco>.4?`Root rot spores are swimming in, but protective bacteria (${Math.round(lv.bact*100)}% strength) intercept many of them.`:'Root rot spores are swimming in and few bacteria guard the tip. Switch soil bacteria on in the simulation.'):'No root rot in the simulation: only the odd stray spore drifts past. Switch the pathogen on to see the defence.';
+ else if(mScene=='agg')t=`Soil pH ${S.ph.toFixed(1)} at ${S.temp} °C: nitrifiers are working at ${Math.round(phN()*Math.min(1,mtF())*100)}%. `+(wlF()>.3?'The soil is waterlogged, so the oxygen-free core is large and denitrification is strong.':'Most pores hold air, so the oxygen-free core is small.');
  else t=S.rhiz?`In the simulation now: nodules are at ${Math.round(lv.rhiz*100)}% strength.`+(soilN>90?' Soil nitrate is high, so the plant is cutting back on them.':''):'Rhizobia are switched off in the simulation, so the nodule is idle.';
  $('#mlive').textContent=t;
 }
@@ -831,6 +1004,7 @@ function mshape(p){
  else if(p.t=='K'){mx.moveTo(x,y-7);mx.lineTo(x+7,y+5);mx.lineTo(x-7,y+5)}
  else if(p.t=='S'){mx.rect(x-5,y-5,10,10)}
  else if(p.t=='N2'){mx.arc(x-4,y,5,0,7);mx.arc(x+4,y,5,0,7)}
+ else if(p.t=='A'){mx.roundRect(x-6,y-6,12,12,3)}
  else mx.arc(x,y,p.t=='H'?3.5:p.t=='O'?4:6,0,7);
  mx.fill();
  if(p.t=='H'){mx.strokeStyle='#a08a20';mx.lineWidth=1;mx.stroke()}
@@ -972,10 +1146,261 @@ function nodDraw(){
 const MSC={hair:['10 µm',110],arb:['10 µm',130],nod:['0.5 mm',95]};
 function mdraw(){
  const sc=mcv.width/MW;mx.setTransform(sc,0,0,sc,0,0);
- if(S.run)({hair:hairStep,arb:arbStep,nod:nodStep})[mScene]();
- ({hair:hairDraw,arb:arbDraw,nod:nodDraw})[mScene]();
+ mt++;
+ if(S.run)({hair:hairStep,arb:arbStep,nod:nodStep,xs:xsStep,tip:tipStep,agg:aggStep})[mScene]();
+ ({hair:hairDraw,arb:arbDraw,nod:nodDraw,xs:xsDraw,tip:tipDraw,agg:aggDraw})[mScene]();
  const vg=mx.createRadialGradient(MW/2,MH/2,MH*.45,MW/2,MH/2,MW*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.4)');mx.fillStyle=vg;mx.fillRect(0,0,MW,MH);
  const [lab,len]=MSC[mScene];mx.fillStyle='#fff';mx.fillRect(MW-80-len,MH-70,len,6);mx.font='700 22px "Nunito Sans",sans-serif';mx.fillText(lab,MW-80-len,MH-80);
+}
+
+let mt=0;
+// ----- extra microscope scenes: data -----
+Object.assign(MTX,{
+ xs:{h:'Root cross-section: the checkpoint',sc:'Whole root about 0.5 mm across',
+  p:'Cut a root across and you see rings: skin (epidermis), a thick spongy cortex, then the endodermis guarding the central cylinder with its xylem pipes. Water and ions can seep through the cortex in the cell walls, but at the endodermis a waxy band, the Casparian strip, seals the walls. Everything must pass through a living membrane before reaching the xylem.',
+  li:[['W','Through the walls (apoplast): fast, but blocked at the Casparian strip.'],['P','Cell to cell (symplast): ions cross a membrane at the surface and hop through tiny channels, plasmodesmata.'],['N','Inside the endodermis, ions are loaded into the xylem and carried up to the leaves.'],['S','Sugar comes down the phloem to feed the root and its partners.']]},
+ tip:{h:'Root tip: the front line',sc:'Last 1 mm of a root; microbes enlarged',
+  p:'A root tip pushes through soil behind a protective cap. The cap oozes slimy mucilage and sheds living border cells, and the tip leaks sugars and acids. These exudates feed a crowd of microbes, helpful and harmful alike.',
+  li:[['S','Exudates leak from the tip and attract bacteria, which settle into a protective film.'],['K','Border cells peel off the cap, trap pathogens and act as decoys.'],['O','Root rot spores swim toward the tip; protective bacteria intercept them.'],['N','Behind the tip, cells divide, stretch, then grow root hairs.']]},
+ agg:{h:'Soil crumb: a tiny nitrogen factory',sc:'One crumb about 1 mm across; microbes enlarged',
+  p:'Soil is not dust but crumbs: sand, silt and clay glued with organic matter, fungal threads and microbial slime. Air fills the big pores, water the small ones. Each pore is a different world, and the nitrogen cycle runs through them all.',
+  li:[['A','Decomposers release ammonium from organic matter.'],['N','In airy pores, nitrifying bacteria turn ammonium into nitrate.'],['gas','In the water-filled core there is no oxygen, so denitrifiers turn nitrate into gas that escapes.'],['K','Amoebae and nematodes eat bacteria and release their spare nitrogen as ammonium: the microbial loop.']]}
+});
+COL.gas='#e8eef0';
+MSC.xs=['100 µm',108];MSC.tip=['100 µm',60];MSC.agg=['200 µm',100];
+const GUIDE={
+ hair:{Sample:'Radish, cress or mustard seedlings grown on a damp paper towel for 2 to 4 days.',Prepare:'Lay a whole seedling in a drop of water and lower a coverslip on it.',Stain:'None needed. A drop of dilute neutral red adds contrast.',Magnification:'40× shows the fuzz of hairs; 100 to 400× shows single hair cells and the cytoplasm streaming inside.',
+  'Look for':'Hairs starting a few millimetres behind the tip, each one a single cell with its nucleus near the growing end.'},
+ arb:{Sample:'Fine roots of leek, onion, clover, maize or lawn grass dug from garden soil (not sterile potting compost).',Prepare:'Rinse, then clear the roots in 10% potassium hydroxide (KOH) at about 90 °C for 10 to 30 minutes until see-through. Rinse and soak a few minutes in household vinegar.',
+  Stain:'Ink and vinegar: 5% black fountain-pen ink in vinegar, heated for about 3 minutes, then rinsed in plain water.',Magnification:'100× to find stained patches, 400× for arbuscules.',
+  'Look for':'Blue threads running between cortex cells, round storage vesicles, and fine bushy arbuscules filling single cells.',Safety:'Hot KOH is corrosive: wear gloves and goggles, and work with an adult or in a lab.'},
+ nod:{Sample:'Roots of clover, pea, bean or vetch. Nodules are the small round or finger-shaped swellings.',Prepare:'Slice a nodule with a clean blade. Then squash a thin slice in a drop of water under a coverslip.',
+  Stain:'Crystal violet or methylene blue for the bacteria. Rhizobia are Gram-negative if you can Gram stain.',Magnification:'A 10× hand lens for colour, 400× for infected cells, 1000× with oil immersion for bacteroids.',
+  'Look for':'A pink to red centre means it is fixing nitrogen (leghaemoglobin); white or green means it is inactive. Packed cells full of tiny rods.'},
+ xs:{Sample:'A young root of maize, broad bean, iris or buttercup. Buttercup root is the classic textbook slide.',Prepare:'Hold the root between two halves of a carrot or a block of polystyrene and slice very thin cross-sections with a new razor blade. Float them in water and pick the thinnest.',
+  Stain:'Toluidine blue (0.05%) colours lignified walls blue-green. Phloroglucinol with hydrochloric acid stains lignin red in the xylem and older endodermis.',Magnification:'100× for the layout of rings, 400× for the endodermis and xylem.',
+  'Look for':'The central star of xylem, the single ring of endodermis cells around it, and passage cells opposite the xylem arms.',Safety:'Razor blades are very sharp, and hydrochloric acid is corrosive: wear gloves and goggles.'},
+ tip:{Sample:'An onion or garlic bulb sitting on a jar of water, or pea or maize seedlings on wet paper. Root tips appear in a few days.',Prepare:'Cut the last 1 cm of a root, lay it in a drop of water, and tap the coverslip gently to free cells from the cap.',
+  Stain:'Add a little India ink to the water: the ink cannot enter the slime, so a clear halo shows the mucilage. Methylene blue stains the border cells.',Magnification:'40 to 100× for the cap and halo, 400× for single border cells.',
+  'Look for':'The dome-shaped cap, loose rounded border cells floating away, and the clear mucilage halo.'},
+ agg:{Sample:'A pinch of moist garden or forest soil.',Prepare:'Shake about 1 g of soil in 10 ml of water, let it settle for a minute and put a drop of the cloudy water on a slide. For fungal threads, bury a clean slide upright in soil for 1 to 2 weeks (the buried-slide method). For nematodes, wrap soil in tissue on a funnel of water overnight and look at the water that collects at the bottom.',
+  Stain:'Methylene blue for bacteria; ink and vinegar or cotton blue for fungal threads.',Magnification:'40 to 100× for nematodes, amoebae and ciliates; 400× for fungal threads and flagellates; 1000× with oil for bacteria.',
+  'Look for':'Swimming ciliates, slow amoebae, thrashing nematodes, fungal threads and crumbs of clay and organic matter.'}
+};
+function mguide(){
+ const g=GUIDE[mScene];$('#mguide').innerHTML='<h4>See it with a real microscope</h4><dl></dl>';
+ const dl=$('#mguide dl');
+ Object.entries(g).forEach(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;if(k=='Safety')dd.className='warn';dl.append(dt,dd)});
+}
+
+// ----- 2D root cross-section -----
+const XC={x:500,y:300},XCELLS=[];
+[[232,17],[196,16],[160,15],[126,13]].forEach(([r,cr],ri)=>{const n=Math.floor(2*Math.PI*r/(cr*2+5));for(let i=0;i<n;i++){const a=(i+ri*.5)/n*6.283;XCELLS.push({x:XC.x+Math.cos(a)*r,y:XC.y+Math.sin(a)*r,r:cr})}});
+const ENDO=31,XYL=[0,1,2,3].flatMap(i=>{const a=i*Math.PI/2;return[[62,11],[40,9],[20,7]].map(([r,s])=>({x:XC.x+Math.cos(a)*r,y:XC.y+Math.sin(a)*r,r:s,a}))}).concat([{x:XC.x,y:XC.y,r:12,a:0}]);
+const PHL=[0,1,2,3].flatMap(i=>{const a=(i+.5)*Math.PI/2;return[-.18,0,.18].map(o=>({x:XC.x+Math.cos(a+o)*52,y:XC.y+Math.sin(a+o)*52}))});
+function xsStep(){
+ const av=(avail('N')+avail('P')+avail('K'))/3;
+ if(rnd()<.06*av+.02){
+  const a=rnd()*6.283,t=['N','A','P','K','W','W'][Math.floor(rnd()*6)],sym=rnd()<.5;
+  const pt=(r,o=0)=>({x:XC.x+Math.cos(a+o)*r,y:XC.y+Math.sin(a+o)*r});
+  const xa=Math.round(a/(Math.PI/2))*Math.PI/2,vx={x:XC.x+Math.cos(xa)*40,y:XC.y+Math.sin(xa)*40};
+  const path=sym?[pt(262),pt(232),pt(196),pt(160),pt(126),pt(100),pt(84),vx]:[pt(280,.06),pt(250,.09),pt(214,.05),pt(178,.1),pt(143,.06),pt(110,.08),pt(100,.06),pt(84),vx];
+  mp.push({t,x:XC.x+Math.cos(a)*330,y:XC.y+Math.sin(a)*330,j:0,path,sym,hold:sym?0:6,h:45});
+ }
+ if(rnd()<.03){const p=PHL[Math.floor(rnd()*PHL.length)],c=XCELLS[Math.floor(rnd()*XCELLS.length)];mp.push({t:'S',x:p.x,y:p.y,j:0,path:[{x:XC.x+(p.x-XC.x)*1.9,y:XC.y+(p.y-XC.y)*1.9},{x:c.x,y:c.y}]})}
+ for(let i=mp.length-1;i>=0;i--){const p=mp[i];if(p.hold&&p.j==p.hold&&p.h>0){p.h--;continue}if(follow(p,p.sym?1.6:2.4))mp.splice(i,1)}
+}
+function xsDraw(){
+ mx.fillStyle='#d9e6df';mx.fillRect(0,0,MW,MH);
+ mx.strokeStyle='#eef3dc';mx.lineCap='round';mx.lineWidth=12;
+ for(let i=0;i<7;i++){const a=i*.9+.3;mx.beginPath();mx.moveTo(XC.x+Math.cos(a)*270,XC.y+Math.sin(a)*270);mx.lineTo(XC.x+Math.cos(a)*350,XC.y+Math.sin(a)*350);mx.stroke()}
+ mx.fillStyle='#c9d6b2';mx.beginPath();mx.arc(XC.x,XC.y,276,0,7);mx.fill();
+ mx.fillStyle='#eef3dc';mx.beginPath();mx.arc(XC.x,XC.y,272,0,7);mx.fill();
+ mx.fillStyle='#d9e6df';mx.beginPath();mx.arc(XC.x,XC.y,252,0,7);mx.fill();
+ mx.strokeStyle='#c9d6b2';mx.lineWidth=2;for(let i=0;i<64;i++){const a=i/64*6.283;mx.beginPath();mx.moveTo(XC.x+Math.cos(a)*252,XC.y+Math.sin(a)*252);mx.lineTo(XC.x+Math.cos(a)*272,XC.y+Math.sin(a)*272);mx.stroke()}
+ XCELLS.forEach(c=>{mx.fillStyle='#e6f0cf';mx.beginPath();mx.arc(c.x,c.y,c.r,0,7);mx.fill();mx.strokeStyle='#9fb37a';mx.lineWidth=2;mx.stroke()});
+ for(let i=0;i<ENDO;i++){const a=i/ENDO*6.283;mx.fillStyle='#d3e3aa';mx.beginPath();mx.arc(XC.x+Math.cos(a)*100,XC.y+Math.sin(a)*100,9.5,0,7);mx.fill();mx.strokeStyle='#8fa25f';mx.lineWidth=1.5;mx.stroke()}
+ mx.strokeStyle='#8a3b1f';mx.lineWidth=4;for(let i=0;i<ENDO;i++){const a=(i+.5)/ENDO*6.283;mx.beginPath();mx.moveTo(XC.x+Math.cos(a)*93,XC.y+Math.sin(a)*93);mx.lineTo(XC.x+Math.cos(a)*107,XC.y+Math.sin(a)*107);mx.stroke()}
+ mx.fillStyle='#eef4dd';mx.beginPath();mx.arc(XC.x,XC.y,88,0,7);mx.fill();
+ XYL.forEach(v=>{mx.fillStyle='#fbeef2';mx.beginPath();mx.arc(v.x,v.y,v.r,0,7);mx.fill();mx.strokeStyle='#b0306a';mx.lineWidth=3.5;mx.stroke()});
+ PHL.forEach(p=>{mx.fillStyle='#a9d18e';mx.beginPath();mx.arc(p.x,p.y,6,0,7);mx.fill()});
+ // route guides
+ mx.setLineDash([10,8]);mx.strokeStyle='rgba(40,90,120,.75)';mx.lineWidth=3;mx.beginPath();for(let r=330;r>=108;r-=6){const a=-.55+Math.sin(r*.08)*.05;r==330?mx.moveTo(XC.x+Math.cos(a)*r,XC.y+Math.sin(a)*r):mx.lineTo(XC.x+Math.cos(a)*r,XC.y+Math.sin(a)*r)}mx.stroke();
+ mx.setLineDash([2,7]);mx.strokeStyle='rgba(60,110,40,.9)';mx.lineWidth=4;mx.beginPath();mx.moveTo(XC.x+Math.cos(2.6)*330,XC.y+Math.sin(2.6)*330);mx.lineTo(XC.x+Math.cos(2.6)*70,XC.y+Math.sin(2.6)*70);mx.stroke();mx.setLineDash([]);
+ mp.forEach(p=>{mshape(p);if(p.sym&&p.j>0){mx.strokeStyle='#2f6b25';mx.lineWidth=1.5;mx.beginPath();mx.arc(p.x,p.y,9,0,7);mx.stroke()}});
+ if(showLabels()){
+  mlabel(690,40,'Through the walls (apoplast)',XC.x+Math.cos(-.55)*250,XC.y+Math.sin(-.55)*250);
+  mlabel(20,30,'Cell to cell (symplast)',XC.x+Math.cos(2.6)*240,XC.y+Math.sin(2.6)*240);
+  mlabel(780,300,'Casparian strip seals the walls',XC.x+100,XC.y+4);
+  mlabel(760,470,'Endodermis',XC.x+70,XC.y+70);mlabel(20,520,'Cortex',XC.x-170,XC.y+90);
+  mlabel(30,420,'Epidermis and root hair',XC.x-240,XC.y+130);
+  mlabel(620,560,'Xylem carries water up',XC.x+18,XC.y+58);mlabel(240,560,'Phloem brings sugar down',PHL[7].x,PHL[7].y);
+ }
+}
+
+// ----- 2D root tip -----
+const TIPX=800,rootR=x=>x<620?105:105*Math.sqrt(Math.max(0,(TIPX-x)/(TIPX-620)));
+let BCs=[],EXs=[],TBs=[],ZSs=[],LESs=[];
+function rootPath(pad=0){mx.beginPath();mx.moveTo(-20,300-105-pad);for(let x=-20;x<=TIPX+pad;x+=8)mx.lineTo(x,300-rootR(Math.min(x,TIPX))-pad);for(let x=TIPX+pad;x>=-20;x-=8)mx.lineTo(x,300+rootR(Math.min(x,TIPX))+pad);mx.closePath()}
+const surf=x=>{const s=rnd()<.5?-1:1;return{x,y:300+s*(rootR(x)+4),s}};
+function tipStep(){
+ const kb=S.bact?.25+lv.bact:.08;
+ if(BCs.length<22&&rnd()<.03){const a=(rnd()-.5)*2.4;BCs.push({x:TIPX-20+Math.cos(a)*30,y:300+Math.sin(a)*60,vx:Math.cos(a)*.25+.1,vy:Math.sin(a)*.25,life:900})}
+ BCs.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.vx*=.995;b.vy*=.995;b.life--});BCs=BCs.filter(b=>b.life>0);
+ if(rnd()<.25){const x=560+rnd()*240,s=surf(x);EXs.push({x:s.x,y:s.y,life:260})}
+ EXs.forEach(e=>{e.x+=(rnd()-.5)*1.6;e.y+=(rnd()-.5)*1.6;e.life--});EXs=EXs.filter(e=>e.life>0);
+ if(TBs.length<10+kb*50&&rnd()<.08){TBs.push({x:rnd()*MW,y:rnd()<.5?10:MH-10,a:rnd()*6,set:0,tg:surf(200+rnd()*580)})}
+ if(TBs.length>12+kb*50)TBs.shift();
+ TBs.forEach(b=>{if(b.set){b.x+=(rnd()-.5)*.3;return}const dx=b.tg.x-b.x,dy=b.tg.y-b.y,d=Math.hypot(dx,dy);b.a=Math.atan2(dy,dx);b.x+=dx/d*1.4+(rnd()-.5);b.y+=dy/d*1.4+(rnd()-.5);if(d<4)b.set=1});
+ if(rnd()<(S.path?.035:.004)){const fromTop=rnd()<.5;ZSs.push({x:300+rnd()*700,y:fromTop?-10:MH+10,dead:0,trap:null})}
+ ZSs.forEach(z=>{
+  if(z.dead){z.dead++;return}if(z.trap){z.x=z.trap.x+6;z.y=z.trap.y-6;return}
+  const dx=TIPX-30-z.x,dy=300-z.y,d=Math.hypot(dx,dy);z.x+=dx/d*1.6+(rnd()-.5)*2;z.y+=dy/d*1.6+(rnd()-.5)*2;
+  for(const b of TBs)if(Math.hypot(b.x-z.x,b.y-z.y)<20&&rnd()<.06){z.dead=1;break}
+  if(!z.dead)for(const c of BCs)if(Math.hypot(c.x-z.x,c.y-z.y)<14){z.trap=c;break}
+  if(!z.dead&&!z.trap&&Math.abs(z.y-300)<rootR(Math.min(z.x,TIPX))+2&&z.x<TIPX+4){z.dead=999;if(LESs.length<12)LESs.push({x:z.x,y:z.y,r:6+rnd()*6})}
+ });
+ ZSs=ZSs.filter(z=>(z.dead<60||z.dead==999&&false)&&!(z.trap&&z.trap.life<=0)&&z.dead!=999);
+ if(!S.path&&LESs.length&&rnd()<.003)LESs.shift();
+}
+function tipDraw(){
+ mx.fillStyle='#d8e4dc';mx.fillRect(0,0,MW,MH);
+ mx.strokeStyle='#eef3dc';mx.lineWidth=5;mx.lineCap='round';
+ for(let x=10;x<220;x+=16){const l=60+((x*37)%50);mx.beginPath();mx.moveTo(x,195);mx.lineTo(x-8,195-l);mx.moveTo(x+8,405);mx.lineTo(x,405+l);mx.stroke()}
+ mx.fillStyle='rgba(170,215,240,.45)';rootPath(34);mx.fill();
+ mx.fillStyle='#e6efcf';rootPath();mx.fill();
+ mx.save();rootPath();mx.clip();
+ mx.strokeStyle='rgba(120,150,80,.55)';mx.lineWidth=1.5;
+ for(let y=190;y<=410;y+=22){mx.beginPath();mx.moveTo(-20,y);mx.lineTo(TIPX,y);mx.stroke()}
+ for(let x=-20;x<230;x+=60){mx.beginPath();mx.moveTo(x,180);mx.lineTo(x,420);mx.stroke()}
+ for(let x=230;x<560;x+=80){mx.beginPath();mx.moveTo(x,180);mx.lineTo(x,420);mx.stroke()}
+ for(let x=560;x<700;x+=16){mx.beginPath();mx.moveTo(x,180);mx.lineTo(x,420);mx.stroke()}
+ mx.fillStyle='#ead9ac';mx.beginPath();mx.moveTo(700,190);mx.quadraticCurveTo(860,300,700,410);mx.lineTo(900,410);mx.lineTo(900,190);mx.fill();
+ mx.strokeStyle='rgba(150,120,60,.5)';for(let k=0;k<3;k++){mx.beginPath();mx.moveTo(720+k*25,195);mx.quadraticCurveTo(860+k*10,300,720+k*25,405);mx.stroke()}
+ mx.restore();
+ mx.strokeStyle='#8fa25f';mx.lineWidth=2.5;rootPath();mx.stroke();
+ LESs.forEach(l=>{mx.fillStyle='rgba(110,55,25,.85)';mx.beginPath();mx.ellipse(l.x,l.y,l.r*1.6,l.r,0,0,7);mx.fill()});
+ EXs.forEach(e=>{mx.globalAlpha=Math.min(1,e.life/80);mx.fillStyle=COL.S;mx.fillRect(e.x-2.5,e.y-2.5,5,5)});mx.globalAlpha=1;
+ BCs.forEach(b=>{mx.globalAlpha=Math.min(1,b.life/120);mx.fillStyle='#f3e4b8';mx.beginPath();mx.arc(b.x,b.y,10,0,7);mx.fill();mx.strokeStyle='#b39a5c';mx.lineWidth=1.5;mx.stroke()});mx.globalAlpha=1;
+ TBs.forEach(b=>{mx.save();mx.translate(b.x,b.y);mx.rotate(b.a);mx.fillStyle=b.set?'#3f9a4a':'#66c070';mx.beginPath();mx.ellipse(0,0,7,3,0,0,7);mx.fill();mx.restore()});
+ ZSs.forEach(z=>{mx.globalAlpha=z.dead?Math.max(0,1-z.dead/60):1;mx.fillStyle=z.dead?'#888':'#a8452e';mx.beginPath();mx.ellipse(z.x,z.y,6,4,0,0,7);mx.fill();
+  mx.strokeStyle=mx.fillStyle;mx.lineWidth=1.2;mx.beginPath();mx.moveTo(z.x-6,z.y);mx.lineTo(z.x-16,z.y+Math.sin(mt*.3+z.x)*4);mx.stroke()});mx.globalAlpha=1;
+ if(showLabels()){
+  mlabel(860,120,'Root cap',780,250);mlabel(700,450,'Border cells peel off',BCs[0]?BCs[0].x:820,BCs[0]?BCs[0].y:330);
+  mlabel(600,95,'Mucilage (slime)',700,180);mlabel(560,520,'Dividing cells',630,390);
+  mlabel(300,520,'Cells stretch',390,400);mlabel(40,40,'Root hair zone',80,150);
+  mlabel(420,95,'Exudates feed bacteria',520,198);
+  if(S.path)mlabel(860,20,'Root rot spores',ZSs[0]?ZSs[0].x:900,ZSs[0]?ZSs[0].y:60);
+ }
+}
+
+// ----- 2D soil crumb -----
+const AGc={x:500,y:300};
+const SAND=[...Array(9)].map(()=>{const a=rnd()*6.28,d=rnd()*165,r=36+rnd()*24;return{x:AGc.x+Math.cos(a)*d*1.2,y:AGc.y+Math.sin(a)*d*.8,pts:[...Array(7)].map((_,i)=>{const aa=i/7*6.28,rr=r*(.75+rnd()*.3);return[Math.cos(aa)*rr,Math.sin(aa)*rr]})}});
+const SILT=[...Array(45)].map(()=>{const a=rnd()*6.28,d=Math.sqrt(rnd())*230;return{x:AGc.x+Math.cos(a)*d*1.25,y:AGc.y+Math.sin(a)*d*.85,r:7+rnd()*7}});
+const CLAYP=[...Array(150)].map(()=>{const a=rnd()*6.28,d=Math.sqrt(rnd())*240;return{x:AGc.x+Math.cos(a)*d*1.25,y:AGc.y+Math.sin(a)*d*.85,a:rnd()*3}});
+const OMF2=[...Array(10)].map(()=>{const a=rnd()*6.28,d=rnd()*200;return{x:AGc.x+Math.cos(a)*d*1.2,y:AGc.y+Math.sin(a)*d*.8,a:rnd()*3}});
+const HYF=[...Array(4)].map((_,k)=>{const pts=[];const a0=rnd()*6.28;for(let i=0;i<=26;i++){const a=a0+i*.17,r=230+Math.sin(i*.7+k)*30;pts.push({x:AGc.x+Math.cos(a)*r*1.25,y:AGc.y+Math.sin(a)*r*.85})}return pts});
+const AGB=[...Array(70)].map(()=>{const a=rnd()*6.28,d=40+Math.sqrt(rnd())*200;return{x:AGc.x+Math.cos(a)*d*1.2,y:AGc.y+Math.sin(a)*d*.8,a:rnd()*3,gone:0}});
+const AMO={x:AGc.x-150,y:AGc.y+60,t:0},NEM={x:-200,y:150,on:0};
+const coreR=()=>60+wlF()*120+S.rain*30;
+function aggStep(){
+ const m=mtF(),kb=S.bact?.4+lv.bact*.6:.25;
+ AGB.forEach((b,i)=>{if(b.gone>0)b.gone--;b.hide=i>=AGB.length*kb});
+ if(rnd()<.02*m*(.3+S.om)){const o=OMF2[Math.floor(rnd()*OMF2.length)];mp.push({t:'A',x:o.x,y:o.y,s:0})}
+ AMO.t+=.004;AMO.x=AGc.x+Math.cos(AMO.t)*170;AMO.y=AGc.y+Math.sin(AMO.t*1.3)*110;
+ for(const b of AGB)if(!b.gone&&!b.hide&&Math.hypot(b.x-AMO.x,b.y-AMO.y)<26){b.gone=400;if(rnd()<.6)mp.push({t:'A',x:AMO.x,y:AMO.y,s:0})}
+ if(!NEM.on&&rnd()<.002){NEM.on=1;NEM.x=-120;NEM.y=120+rnd()*360}
+ if(NEM.on){NEM.x+=1.2;for(const b of AGB)if(!b.gone&&Math.hypot(b.x-NEM.x-60,b.y-NEM.y)<20){b.gone=400;if(rnd()<.5)mp.push({t:'A',x:NEM.x+60,y:NEM.y,s:0})}if(NEM.x>MW+50)NEM.on=0}
+ const cr=coreR();
+ for(let i=mp.length-1;i>=0;i--){const p=mp[i];
+  if(p.s==3){p.y-=1.4;p.x+=Math.sin(p.y*.05);p.life--;if(p.life<=0||p.y<-10)mp.splice(i,1);continue}
+  if(p.fl)p.fl--;
+  p.x+=(rnd()-.5)*1.6;p.y+=(rnd()-.5)*1.6;
+  const d=Math.hypot((p.x-AGc.x)/1.2,(p.y-AGc.y)/.85);
+  if(d>250){p.x+=(AGc.x-p.x)*.02;p.y+=(AGc.y-p.y)*.02}
+  if(p.t=='A'&&d>cr+10&&rnd()<.004*phN()*m*kb*1.6){p.t='N';p.fl=25}
+  else if(p.t=='N'){p.x+=(AGc.x-p.x)*.004;p.y+=(AGc.y-p.y)*.004;if(d<cr&&rnd()<.012*m*kb*1.6){p.t='gas';p.s=3;p.life=200}}
+  if(mp.length>160&&p.s!=3&&rnd()<.002)mp.splice(i,1);
+ }
+}
+function aggDraw(){
+ mx.fillStyle='#f3efe6';mx.fillRect(0,0,MW,MH);
+ mx.fillStyle='rgba(158,208,234,.35)';mx.beginPath();mx.ellipse(AGc.x,AGc.y,300,215,0,0,7);mx.fill();
+ const cr=coreR();mx.fillStyle='rgba(80,150,210,.45)';mx.beginPath();mx.ellipse(AGc.x,AGc.y,cr*1.2,cr*.85,0,0,7);mx.fill();
+ SAND.forEach(s=>{mx.fillStyle='#d9c08a';mx.beginPath();s.pts.forEach(([x,y],i)=>i?mx.lineTo(s.x+x,s.y+y):mx.moveTo(s.x+x,s.y+y));mx.closePath();mx.fill();mx.strokeStyle='#a98f5a';mx.lineWidth=2;mx.stroke()});
+ SILT.forEach(s=>{mx.fillStyle='#b99c75';mx.beginPath();mx.arc(s.x,s.y,s.r,0,7);mx.fill()});
+ mx.strokeStyle='#7a5b45';mx.lineWidth=3;CLAYP.forEach(c=>{mx.beginPath();mx.moveTo(c.x-Math.cos(c.a)*6,c.y-Math.sin(c.a)*6);mx.lineTo(c.x+Math.cos(c.a)*6,c.y+Math.sin(c.a)*6);mx.stroke()});
+ OMF2.forEach(o=>{mx.save();mx.translate(o.x,o.y);mx.rotate(o.a);mx.fillStyle='#3a2414';mx.fillRect(-14,-5,28,10);mx.restore()});
+ mx.strokeStyle='rgba(250,244,225,.95)';mx.lineWidth=3.5;HYF.forEach(h=>{mx.beginPath();h.forEach((q,i)=>i?mx.lineTo(q.x,q.y):mx.moveTo(q.x,q.y));mx.stroke()});
+ AGB.forEach(b=>{if(b.gone||b.hide)return;mx.save();mx.translate(b.x,b.y);mx.rotate(b.a);mx.fillStyle='#3f9a4a';mx.beginPath();mx.ellipse(0,0,6,2.6,0,0,7);mx.fill();mx.restore()});
+ // amoeba
+ mx.fillStyle='rgba(190,160,220,.85)';mx.beginPath();for(let i=0;i<=12;i++){const a=i/12*6.283,r=24+Math.sin(a*3+mt*.05)*6;i?mx.lineTo(AMO.x+Math.cos(a)*r,AMO.y+Math.sin(a)*r):mx.moveTo(AMO.x+Math.cos(a)*r,AMO.y+Math.sin(a)*r)}mx.fill();
+ mx.fillStyle='#8f6fb3';mx.beginPath();mx.arc(AMO.x+4,AMO.y-2,6,0,7);mx.fill();
+ if(NEM.on){mx.strokeStyle='rgba(235,225,200,.95)';mx.lineWidth=7;mx.beginPath();for(let i=0;i<=30;i++){const x=NEM.x+i*2.2,y=NEM.y+Math.sin(i*.35+mt*.15)*9;i?mx.lineTo(x,y):mx.moveTo(x,y)}mx.stroke()}
+ mp.forEach(p=>{if(p.s==3){mx.strokeStyle='#5b7a8a';mx.lineWidth=2;mx.beginPath();mx.arc(p.x,p.y,5,0,7);mx.stroke();return}
+  mshape(p);if(p.fl){mx.strokeStyle='#b57cff';mx.lineWidth=2;mx.beginPath();mx.arc(p.x,p.y,18-p.fl*.4,0,7);mx.stroke()}});
+ if(showLabels()){
+  mlabel(40,30,'Sand grain',SAND[0].x,SAND[0].y);mlabel(30,540,'Clay plates and silt',CLAYP[3].x,CLAYP[3].y);
+  mlabel(820,30,'Fungal thread binds the crumb',HYF[0][8].x,HYF[0][8].y);
+  mlabel(700,540,'Water-filled core: no oxygen',AGc.x+cr*.8,AGc.y+cr*.4);
+  mlabel(20,250,'Amoeba eats bacteria',AMO.x,AMO.y);mlabel(860,250,'Air-filled pore',920,300);
+  mlabel(380,560,'Organic matter',OMF2[0].x,OMF2[0].y);
+ }
+}
+
+// ----- 3D builders for the extra scenes -----
+function build3x(g){
+ const DS=THREE.DoubleSide;
+ if(mScene=='xs'){
+  const tube=(r,c,o)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,18,48,1,true),M3(c,o,{side:DS}));g.add(m);return m};
+  tube(8,'#eef3dc',.22);tube(3,'#cfe0a8',.45);tube(2.2,'#eef4dd',.25);
+  const cg=new THREE.SphereGeometry(.8,12,10),cm=M3('#e6f0cf',.55);
+  [-2,0,2].forEach(y=>[7,5.9,4.8,3.8].forEach(r=>{const n=Math.floor(2*Math.PI*r/1.75);for(let i=0;i<n;i++){const a=i/n*6.283+r;const s=new THREE.Mesh(cg,cm);s.position.set(Math.cos(a)*r,y,Math.sin(a)*r);g.add(s)}}));
+  const bm=M3('#8a3b1f');for(let y=-8;y<=8;y+=2){const t=new THREE.Mesh(new THREE.TorusGeometry(3,.09,6,48),bm);t.rotation.x=Math.PI/2;t.position.y=y;g.add(t)}
+  const xm=M3('#b0306a'),pm=M3('#7fbf5a'),XV=[];
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;g.add(rod3(V3(Math.cos(a)*1.3,-9,Math.sin(a)*1.3),V3(Math.cos(a)*1.3,9,Math.sin(a)*1.3),.5,xm));XV.push(a);
+   const b=a+Math.PI/4;g.add(rod3(V3(Math.cos(b)*1.6,-9,Math.sin(b)*1.6),V3(Math.cos(b)*1.6,9,Math.sin(b)*1.6),.25,pm))}
+  g.add(rod3(V3(0,-9,0),V3(0,9,0),.6,xm));
+  T3.tick=()=>{
+   if(rnd()<.12){const a=rnd()*6.283,y=-7+rnd()*14,t=['N','A','P','K','W'][Math.floor(rnd()*5)],xa=Math.round(a/(Math.PI/2))*Math.PI/2,P0=r=>V3(Math.cos(a)*r,y,Math.sin(a)*r);
+    p3(t,[P0(12),P0(8.2),P0(5),P0(3.3),P0(2.6),V3(Math.cos(xa)*1.3,y,Math.sin(xa)*1.3),V3(Math.cos(xa)*1.3,9.5,Math.sin(xa)*1.3)],.08)}
+   if(rnd()<.04){const b=(Math.floor(rnd()*4)+.5)*Math.PI/2,y=-6+rnd()*12,a=rnd()*6.283;p3('S',[V3(Math.cos(b)*1.6,9,Math.sin(b)*1.6),V3(Math.cos(b)*1.6,y,Math.sin(b)*1.6),V3(Math.cos(a)*5.5,y,Math.sin(a)*5.5)],.07)}};
+ }else if(mScene=='tip'){
+  const bm=M3('#e6efcf');const body=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,16,32),bm);body.rotation.z=Math.PI/2;body.position.x=-8;g.add(body);
+  const prof=[];for(let i=0;i<=16;i++){const y=i/16*4;prof.push(new THREE.Vector2(2.2*Math.sqrt(Math.max(0,1-y/4))+.001,y))}
+  const tip=new THREE.Mesh(new THREE.LatheGeometry(prof,32),bm);tip.rotation.z=-Math.PI/2;g.add(tip);
+  const cprof=[];for(let i=0;i<=10;i++){const y=2+i/10*2.15;cprof.push(new THREE.Vector2(2.35*Math.sqrt(Math.max(0,1-y/4.15))+.001,y))}
+  const cap=new THREE.Mesh(new THREE.LatheGeometry(cprof,32),M3('#e8d0a0'));cap.rotation.z=-Math.PI/2;g.add(cap);
+  const muc=new THREE.Mesh(new THREE.SphereGeometry(3.4,32,20),M3('#9fd0f0',.16));muc.scale.set(1.5,1,1);muc.position.x=1.5;g.add(muc);
+  const hm=M3('#eef3dc');for(let i=0;i<50;i++){const x=-16+rnd()*7,a=rnd()*6.283,l=1.5+rnd()*2;g.add(rod3(V3(x,Math.cos(a)*2.1,Math.sin(a)*2.1),V3(x,Math.cos(a)*(2.1+l),Math.sin(a)*(2.1+l)),.06,hm))}
+  const kb=S.bact?.25+lv.bact:.08,bg=new THREE.CylinderGeometry(.09,.09,.45,6),bmt=M3('#3f9a4a'),dm=new THREE.Object3D(),n=Math.round(20+kb*120);
+  const im=new THREE.InstancedMesh(bg,bmt,n);for(let i=0;i<n;i++){const x=-14+rnd()*16,a=rnd()*6.283,r=(x>0?2.2*Math.sqrt(Math.max(0,1-x/4)):2.2)+.15;dm.position.set(x,Math.cos(a)*r,Math.sin(a)*r);dm.rotation.set(rnd()*3,rnd()*3,rnd()*3);dm.updateMatrix();im.setMatrixAt(i,dm.matrix)}g.add(im);
+  const PG2={bc:new THREE.SphereGeometry(.38,12,10)},bcm=M3('#f3e4b8');
+  T3.tick=()=>{
+   if(rnd()<.04){const m=new THREE.Mesh(PG2.bc,bcm),d=rdir();d.x=Math.abs(d.x)+.4;d.normalize();m.position.set(3.2,d.y*1.2,d.z*1.2);g.add(m);T3.parts.push({m,path:[m.position.clone().add(d.clone().multiplyScalar(5))],j:0,sp:.01})}
+   if(rnd()<.12)p3('S',[V3(1+rnd()*2.5,(rnd()-.5)*2,(rnd()-.5)*2),V3(2+rnd()*4,(rnd()-.5)*7,(rnd()-.5)*7)],.03);
+   if(rnd()<(S.path?.05:.006)){const d=rdir();const st=d.clone().multiplyScalar(16),killed=rnd()<Math.min(.9,kb*.8);
+    p3('O',killed?[st,st.clone().lerp(V3(3,0,0),.6+rnd()*.25)]:[st,V3(3.2,(rnd()-.5)*1.5,(rnd()-.5)*1.5)],.07)}};
+ }else{
+  const sm=M3('#d9c08a',1,{flatShading:true});for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1.3+rnd()*.8,0),sm);m.position.copy(rdir().multiplyScalar(1.5+rnd()*3.5));m.rotation.set(rnd()*3,rnd()*3,0);g.add(m)}
+  const sg=new THREE.SphereGeometry(1,12,10),stm=M3('#b99c75');for(let i=0;i<40;i++){const m=new THREE.Mesh(sg,stm);m.scale.setScalar(.35+rnd()*.3);m.position.copy(rdir().multiplyScalar(2+rnd()*4));g.add(m)}
+  const dm=new THREE.Object3D(),ci=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.07,.35),M3('#7a5b45'),160);
+  for(let i=0;i<160;i++){dm.position.copy(rdir().multiplyScalar(1+Math.cbrt(rnd())*5));dm.rotation.set(rnd()*3,rnd()*3,rnd()*3);dm.updateMatrix();ci.setMatrixAt(i,dm.matrix)}g.add(ci);
+  const om=M3('#3a2414',1,{flatShading:true});for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.6,0),om);m.position.copy(rdir().multiplyScalar(2+rnd()*3.5));g.add(m)}
+  const cr=1.6+wlF()*1.6,core=new THREE.Mesh(new THREE.SphereGeometry(cr,32,20),M3('#5096d2',.4));g.add(core);
+  const film=new THREE.Mesh(new THREE.SphereGeometry(6.3,40,24),M3('#9ed0ea',.12,{side:DS}));g.add(film);
+  const hm=M3('#faf4e1');for(let k=0;k<5;k++){const pts=[];const ax=rdir();for(let i=0;i<10;i++){const v=rdir();pts.push(v.multiplyScalar(6.2+Math.sin(i+k)*.4))}g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),80,.09,6,true),hm))}
+  const kb=S.bact?.4+lv.bact*.6:.25,nb=Math.round(40+kb*80),bi=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.08,.4,6),M3('#3f9a4a'),nb);
+  for(let i=0;i<nb;i++){dm.position.copy(rdir().multiplyScalar(1.5+rnd()*4.5));dm.rotation.set(rnd()*3,rnd()*3,rnd()*3);dm.updateMatrix();bi.setMatrixAt(i,dm.matrix)}g.add(bi);
+  const amo=new THREE.Mesh(new THREE.SphereGeometry(.8,20,14),M3('#bea0dc',.9));g.add(amo);let at=0;
+  T3.tick=()=>{
+   at+=.005;amo.position.set(Math.cos(at)*4.6,Math.sin(at*1.3)*2,Math.sin(at)*4.6);amo.scale.set(1+Math.sin(at*20)*.15,1-Math.sin(at*20)*.1,1);
+   const m=mtF();
+   if(rnd()<.05*m*kb*2){const st=rdir().multiplyScalar(4+rnd()*2);p3('A',[st,st.clone().multiplyScalar(.95).add(rdir().multiplyScalar(.6))],.02,p=>{
+     if(rnd()<phN()){p3('N',[p.m.position.clone(),V3(0,0,0).add(rdir().multiplyScalar(cr*.6))],.03,q=>{p3('gas',[q.m.position.clone(),q.m.position.clone().add(V3(0,12,0))],.05)})}})}
+  };
+ }
 }
 
 // ----- 3D (three.js loaded on first use) -----
@@ -998,7 +1423,7 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const M3=(c,o=1,x={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,transparent:o<1,opacity:o,roughness:.55,depthWrite:o>=1},x));
 function rod3(a,b,r,m){const d=b.clone().sub(a),L=d.length(),me=new THREE.Mesh(new THREE.CylinderGeometry(r*.8,r,L,10),m);me.position.copy(a).add(b).multiplyScalar(.5);me.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize());return me}
 let PG=null,PM=null;
-function pgeo(){if(PG)return;PG={P:new THREE.SphereGeometry(.3,12,8),N:new THREE.OctahedronGeometry(.36),K:new THREE.TetrahedronGeometry(.42),H:new THREE.SphereGeometry(.16,8,6),S:new THREE.BoxGeometry(.42,.42,.42),O:new THREE.SphereGeometry(.2,8,6),N2:new THREE.SphereGeometry(.22,10,8)};PM={};for(const k in COL)PM[k]=M3(COL[k],1,{emissive:COL[k],emissiveIntensity:.25})}
+function pgeo(){if(PG)return;PG={P:new THREE.SphereGeometry(.3,12,8),N:new THREE.OctahedronGeometry(.36),K:new THREE.TetrahedronGeometry(.42),H:new THREE.SphereGeometry(.16,8,6),S:new THREE.BoxGeometry(.42,.42,.42),O:new THREE.SphereGeometry(.2,8,6),N2:new THREE.SphereGeometry(.22,10,8),A:new THREE.DodecahedronGeometry(.32),gas:new THREE.SphereGeometry(.24,10,8)};PM={};for(const k in COL)PM[k]=M3(COL[k],1,{emissive:COL[k],emissiveIntensity:.25})}
 function pmesh(t){const m=new THREE.Mesh(PG[t],PM[t]);if(t=='N2'){const b=new THREE.Mesh(PG.N2,PM.N2);b.position.x=.34;m.add(b)}T3.g.add(m);return m}
 function p3(t,path,sp,end){if(T3.parts.length>220)return;const m=pmesh(t);m.position.copy(path[0]);T3.parts.push({t,m,path,j:1,sp,end})}
 function step3(){
@@ -1011,6 +1436,7 @@ function step3(){
 function rdir(){return V3(rnd()-.5,rnd()-.5,rnd()-.5).normalize()}
 function build3(){
  pgeo();if(T3.g)T3.sc3.remove(T3.g);T3.g=new THREE.Group();T3.sc3.add(T3.g);T3.parts=[];
+ if(['xs','tip','agg'].includes(mScene)){build3x(T3.g);return}
  const g=T3.g,DS=THREE.DoubleSide;
  if(mScene=='hair'){
   const wall=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,24,40,1,true),M3('#e8f0c8',.38,{side:DS}));wall.rotation.z=Math.PI/2;g.add(wall);
@@ -1090,6 +1516,104 @@ $('#mzin').onclick=()=>{if(T3)T3.zoom=cl(T3.zoom-5,14,60)};
 $('#mzout').onclick=()=>{if(T3)T3.zoom=cl(T3.zoom+5,14,60)};
 $('#mrv').onclick=()=>{if(T3){T3.rx=.35;T3.ry=-.6;T3.zoom=34}};
 mtext();mresize();
+
+// ---------- challenges ----------
+const lostN=()=>routes.leach+routes.gas;
+const MIS=[
+ {id:'grow',t:'Grow without fertiliser',d:'Start in Living soil and grow the plant to size 90 without adding any fertiliser. Let the microbes do the work.',s:0,
+  ok:m=>P.bio>=90&&!S.fertUsed,fail:m=>S.fertUsed?'Fertiliser was added. Start again and rely on the partners.':null},
+ {id:'iron',t:'Cure the yellow tips',d:'Start in Chalky soil. The young leaves will yellow. Lower the soil pH, as a gardener would with sulfur, until iron is back above 70%.',s:10,
+  ok:m=>tick-m.t0>DAYL&&P.fe>.7&&S.ph<7.2},
+ {id:'rot',t:'Beat root rot',d:'Start in Root rot. Without switching the pathogen off, push it below 20% using only friendly microbes.',s:12,
+  ok:m=>S.path&&tick-m.t0>DAYL&&lv.path<.2,fail:m=>!S.path?'The pathogen was switched off. Start again and keep it present.':null},
+ {id:'shade',t:'Forest floor survivor',d:'Set the light to 50 µmol or less and keep the plant gaining sugar for three whole days.',s:null,
+  ok:m=>m.good>=3*DAYL},
+ {id:'leak',t:'Plug the nitrogen leak',d:'Start in Waterlogged clay, where nitrogen escapes as gas. Change the conditions so that less than 5 parcels of nitrogen are lost over the next three days.',s:11,
+  ok:m=>tick-m.t0>=3*DAYL&&lostN()-m.l0<5,fail:m=>tick-m.t0>=3*DAYL&&lostN()-m.l0>=5?`${lostN()-m.l0} parcels lost in three days. Press Start to try again.`:null},
+ {id:'night',t:'Survive the night',d:'Turn on the day–night cycle and end a whole day, midnight to midnight, with a bigger plant than you started with.',s:null,
+  ok:m=>m.won}
+];
+let act=null,done={};
+try{done=JSON.parse(localStorage.getItem('rsl-mis')||'{}')}catch(e){}
+function renderMis(){
+ $('#mis').innerHTML=MIS.map(m=>`<article class="${done[m.id]?'done':''}"><h3></h3><p></p><span class="st"></span><button data-mi="${m.id}"></button></article>`).join('');
+ $('#mis').querySelectorAll('article').forEach((a,i)=>{const m=MIS[i];a.querySelector('h3').textContent=m.t;a.querySelector('p').textContent=m.d;
+  a.querySelector('.st').textContent=done[m.id]?'Completed':act&&act.id==m.id?'In progress':'';
+  const b=a.querySelector('button');b.textContent=act&&act.id==m.id?'Restart':'Start';b.onclick=()=>startMis(m)});
+}
+function startMis(m){
+ if(m.s!=null)preset(m.s);
+ act={id:m.id,m,t0:tick,l0:lostN(),good:0,last:tick,dayN:dayNum(),bio0:P.bio,won:false};
+ if(m.id=='night'&&!S.dn){S.dn=true;syncUI()}
+ if(!S.run){S.run=true;syncUI()}
+ banner('Challenge started: '+m.t);renderMis();cv.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+}
+function banner(t){const b=$('#mbanner');b.hidden=!t;b.textContent=t||''}
+function mission(){
+ if(!act)return;const m=act.m;
+ if(tick<act.t0){act.t0=tick;act.l0=lostN();act.last=tick;act.dayN=dayNum();act.bio0=P.bio}
+ if(m.id=='shade'){if(ppfdPeak()<=50&&P.net>0)act.good+=tick-act.last;else act.good=0;act.last=tick}
+ if(m.id=='night'){const d=dayNum();if(d!=act.dayN){if(S.dn&&P.bio>act.bio0&&d==act.dayN+1&&act.full)act.won=true;act.full=S.dn;act.dayN=d;act.bio0=P.bio}}
+ if(m.ok(act)){done[m.id]=1;try{localStorage.setItem('rsl-mis',JSON.stringify(done))}catch(e){}banner('Challenge complete: '+m.t+'. Well done!');act=null;renderMis();return}
+ const fl=m.fail&&m.fail(act);
+ if(fl){banner(fl);act=null;renderMis();return}
+ const prog=m.id=='shade'?` Sugar gain streak: ${(act.good/DAYL).toFixed(1)} of 3 days.`:m.id=='leak'?` Lost so far: ${lostN()-act.l0}, day ${Math.min(3,((tick-act.t0)/DAYL)).toFixed(1)} of 3.`:'';
+ banner('Challenge: '+m.t+'.'+prog);
+}
+renderMis();
+
+// ---------- experiment log ----------
+const LOGH=['Day','Scenario','Plant','Light peak (µmol/m²/s)','Temp (°C)','pH','Texture','Rain %','Fungi','Rhizobia','Bacteria','Pathogen','Size','Limited by','N lost'];
+let logs=[];try{logs=JSON.parse(localStorage.getItem('rsl-log')||'[]')}catch(e){}
+function renderLog(){
+ const t=$('#logt');t.innerHTML='';
+ const hr=t.insertRow();LOGH.forEach(h=>{const th=document.createElement('th');th.textContent=h;hr.append(th)});
+ if(!logs.length){const r=t.insertRow(),c=r.insertCell();c.colSpan=LOGH.length;c.textContent='No results logged yet.';return}
+ logs.forEach(l=>{const r=t.insertRow();l.forEach(v=>{r.insertCell().textContent=v})});
+}
+$('#logit').onclick=()=>{
+ const sel=$('#scen'),sn=sel.value===''?'Custom':PRESETS[+sel.value][0];
+ logs.push([dayNum(),sn,S.plant=='shade'?'Shade':'Sun',Math.round(ppfdPeak()),S.temp,S.ph.toFixed(1),S.tex,Math.round(S.rain*100),S.myco?'on':'off',S.rhiz?'on':'off',S.bact?'on':'off',S.path?'on':'off',Math.round(P.bio),$('#limit').textContent,lostN()]);
+ try{localStorage.setItem('rsl-log',JSON.stringify(logs))}catch(e){}
+ renderLog();banner('Logged. See the experiment log under Challenges.');
+};
+$('#logcopy').onclick=async()=>{
+ const txt=[LOGH].concat(logs).map(r=>r.join('\t')).join('\n');
+ try{await navigator.clipboard.writeText(txt);$('#logcopy').textContent='Copied';setTimeout(()=>$('#logcopy').textContent='Copy as table',1500)}
+ catch(e){const a=$('#logfb');a.hidden=false;a.value=txt;a.select()}
+};
+$('#logclear').onclick=()=>{logs=[];try{localStorage.removeItem('rsl-log')}catch(e){}renderLog()};
+renderLog();
+
+// ---------- sources ----------
+const SRC=[
+ ['Smith SE, Read DJ (2008) Mycorrhizal Symbiosis, 3rd edn. Academic Press.','Mycorrhizal fungi, arbuscules, phosphate and water uptake, the sugar trade, and suppression of fungi at high phosphate.'],
+ ['Brundrett MC, Tedersoo L (2018) Evolutionary history of mycorrhizal symbioses and global host plant diversity. New Phytologist 220: 1108–1115.','About 70% of land plant species host arbuscular mycorrhizal fungi.'],
+ ['Jiang Y et al. (2017) Plants transfer lipids to sustain colonization by mutualistic mycorrhizal and parasitic fungi. Science 356: 1172–1175.','The plant pays its fungus in fats as well as sugar.'],
+ ['Taiz L, Zeiger E, Møller IM, Murphy A (2015) Plant Physiology and Development, 6th edn. Sinauer.','Light response curves, compensation points, sun and shade plants, root anatomy, the Casparian strip and ion transport across membranes.'],
+ ['Lambers H, Chapin FS, Pons TL (2008) Plant Physiological Ecology, 2nd edn. Springer.','Light compensation points of crops and shade plants, photoinhibition, carbon spent on roots and exudates.'],
+ ['Atkin OK, Tjoelker MG (2003) Thermal acclimation and the dynamic response of plant respiration to temperature. Trends in Plant Science 8: 343–351.','Respiration roughly doubling per 10 °C (Q10 about 2).'],
+ ['Marschner P, ed. (2012) Marschner\'s Mineral Nutrition of Higher Plants, 3rd edn. Academic Press.','Roles and deficiency symptoms of N, P, K, Mg and Fe; pH and nutrient availability; aluminium toxicity.'],
+ ['Weil RR, Brady NC (2017) The Nature and Properties of Soils, 15th edn. Pearson.','Soil texture, aggregates, pH, leaching, nitrification, denitrification and ammonia volatilisation.'],
+ ['Oldroyd GED, Murray JD, Poole PS, Downie JA (2011) The rules of engagement in the legume–rhizobial symbiosis. Annual Review of Genetics 45: 119–144.','Rhizobia, nodule formation and nitrogen fixation.'],
+ ['Streeter J (1988) Inhibition of legume nodule formation and N2 fixation by nitrate. CRC Critical Reviews in Plant Sciences 7: 1–23.','Plants cut back on nodules when soil nitrate is plentiful.'],
+ ['Appleby CA (1984) Leghemoglobin and Rhizobium respiration. Annual Review of Plant Physiology 35: 443–478.','Leghaemoglobin, the pink oxygen-holding protein in active nodules.'],
+ ['Bais HP, Weir TL, Perry LG, Gilroy S, Vivanco JM (2006) The role of root exudates in rhizosphere interactions with plants and other organisms. Annual Review of Plant Biology 57: 233–266.','Root exudates feeding the rhizosphere.'],
+ ['Hawes MC, Gunawardena U, Miyasaka S, Zhao X (2000) The role of root border cells in plant defense. Trends in Plant Science 5: 128–133.','Root cap, border cells and mucilage.'],
+ ['Mendes R, Garbeva P, Raaijmakers JM (2013) The rhizosphere microbiome. FEMS Microbiology Reviews 37: 634–663.','Protective and pathogenic microbes around roots.'],
+ ['Pieterse CMJ et al. (2014) Induced systemic resistance by beneficial microbes. Annual Review of Phytopathology 52: 347–375.','Microbes priming plant defences against root rot.'],
+ ['Clarholm M (1985) Interactions of bacteria, protozoa and plants leading to mineralization of soil nitrogen. Soil Biology and Biochemistry 17: 181–187.','The microbial loop: amoebae grazing bacteria release ammonium.'],
+ ['Sexstone AJ, Revsbech NP, Parkin TB, Tiedje JM (1985) Direct measurement of oxygen profiles and denitrification rates in soil aggregates. Soil Science Society of America Journal 49: 645–651.','Oxygen-free centres of soil crumbs where denitrification happens.'],
+ ['Simard SW et al. (1997) Net transfer of carbon between ectomycorrhizal tree species in the field. Nature 388: 579–582.','Carbon moving between plants through shared fungal networks.'],
+ ['Karst J, Jones MD, Hoeksema JD (2023) Positive citation bias and overinterpreted results lead to misinformation on common mycorrhizal networks in forests. Nature Ecology & Evolution 7: 501–511.','Why the importance of shared networks in real forests is still debated.'],
+ ['Phillips JM, Hayman DS (1970) Improved procedures for clearing roots and staining parasitic and vesicular-arbuscular mycorrhizal fungi for rapid assessment of infection. Transactions of the British Mycological Society 55: 158–161.','Clearing roots in hot KOH before staining.'],
+ ['Vierheilig H, Coughlan AP, Wyss U, Piché Y (1998) Ink and vinegar, a simple staining technique for arbuscular-mycorrhizal fungi. Applied and Environmental Microbiology 64: 5004–5007.','The ink-and-vinegar stain in the arbuscule guide.'],
+ ['O\'Brien TP, Feder N, McCully ME (1964) Polychromatic staining of plant cell walls by toluidine blue O. Protoplasma 59: 368–373.','Toluidine blue for root cross-sections.'],
+ ['Cholodny N (1930) Über eine neue Methode zur Untersuchung der Bodenmikroflora. Archiv für Mikrobiologie 1: 620–652.','The buried-slide method for soil fungi.'],
+ ['Baermann G (1917) Eine einfache Methode zur Auffindung von Ankylostomum (Nematoden) Larven in Erdproben. Geneeskundig Tijdschrift voor Nederlandsch-Indië 57: 131–137.','The Baermann funnel for extracting nematodes from soil.']
+];
+$('#src').innerHTML=SRC.map(()=>'<li><b></b><span></span></li>').join('');
+$('#src').querySelectorAll('li').forEach((li,i)=>{li.querySelector('b').textContent=SRC[i][0];li.querySelector('span').textContent='Used for: '+SRC[i][1]});
 
 // ---------- loop ----------
 function resize(){const w=cv.clientWidth,dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(w*H/W*dpr);sc=cv.width/W}
