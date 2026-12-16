@@ -1,0 +1,21 @@
+{
+  "id": "/Symbiosis/",
+  "name": "Root symbiosis lab",
+  "short_name": "Root lab",
+  "description": "An interactive plant, root, soil and microbe simulation: watch sugar flow down and water, nitrogen, phosphorus and potassium flow up. With a microscope view, challenges, a quiz and sources.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3eee4",
+  "theme_color": "#fbf8f2",
+  "categories": ["education", "science"],
+  "icons": [
+    {"src": "icons/root-symbiosis-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/root-symbiosis-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/root-symbiosis-icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/root-symbiosis-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/root-symbiosis-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

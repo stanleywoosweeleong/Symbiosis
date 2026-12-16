@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf8f2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/root-symbiosis-icon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/root-symbiosis-favicon-64.png">
+<link rel="apple-touch-icon" href="icons/root-symbiosis-apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Root lab">
+<meta name="mobile-web-app-capable" content="yes">
 <script>/* theme before first paint: the pick is auto, light or dark; auto follows the device */
 (function(){var t='auto';try{t=localStorage.getItem('rsl-theme')||'auto'}catch(e){}
 var d=t=='dark'||(t!='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -34,7 +40,7 @@ document.documentElement.dataset.theme=d?'dark':'light';document.documentElement
 --no:#c0453f;--shadow:none}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:12px}
+html{-webkit-text-size-adjust:100%;--hdr:61px}
 body{background:var(--bg);color:var(--ink);font:450 17px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;touch-action:manipulation}
 h1,h2,h3,h4{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0;font-weight:700}
 [hidden]{display:none!important}
@@ -56,7 +62,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--on);border:4px solid var(--surface);box-shadow:0 0 0 1.5px var(--on)}
 
 /* top bar */
-header{background:var(--top);color:var(--top-ink);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:30;background:var(--top);color:var(--top-ink);border-bottom:1px solid var(--line)}
 .topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));max-width:1240px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0}
 .brand svg{width:32px;height:32px;flex:none}
@@ -64,8 +70,14 @@ h1{font-size:1.3rem;font-weight:800;white-space:nowrap;overflow:hidden;text-over
 .ibtn{width:44px;height:44px;padding:0;border-radius:50%;flex:none}
 .ibtn svg{width:22px;height:22px}
 .ibtn .lbl{display:none}
-.quizlink{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);padding:0 14px}
-.intro{margin:0 auto;padding:0 16px 14px;max-width:1240px;color:var(--mut);font-size:1rem}
+.brand{color:inherit;text-decoration:none}.brand img{width:32px;height:32px;flex:none;border-radius:8px}
+.tabs{display:none}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:22px;color:var(--mut);font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap}
+@media (hover:hover){.tabs a:hover{color:var(--ink);background:var(--surface2)}}
+.tabs a[aria-current=true]{color:var(--on-ink);background:var(--on)}
+@media (min-width:1000px){.tabs{display:flex;gap:2px;margin:0 8px 0 auto}#menuBtn{display:none}.brand{margin-right:0}}
+section[id],main[id],#log{scroll-margin-top:calc(var(--hdr) + 8px)}
+.intro{margin:0 auto;padding:14px 16px 0;max-width:1240px;color:var(--mut);font-size:1rem}
 .intro p{margin:0;max-width:62ch}
 
 /* simulation: on a phone the scene stays pinned at the top while the controls scroll beneath it */
@@ -73,7 +85,7 @@ h1{font-size:1.3rem;font-weight:800;white-space:nowrap;overflow:hidden;text-over
 .stage{display:contents}
 .scene-wrap{position:relative;z-index:5;background:var(--bg);margin:0 -16px;padding:0 16px}
 #scene{display:block;width:100%;aspect-ratio:1000/760;border-radius:14px;background:#3b2416;cursor:crosshair;touch-action:manipulation}
-@media (max-width:899px) and (min-height:560px){.scene-wrap{position:sticky;top:0;padding-block:8px;box-shadow:0 8px 12px -10px rgba(0,0,0,.35)}}
+@media (max-width:899px) and (min-height:640px){.scene-wrap{position:sticky;top:var(--hdr);padding-block:8px;box-shadow:0 8px 12px -10px rgba(0,0,0,.35)}}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bar .day{grid-column:1/-1;font:700 18px Outfit,sans-serif;order:-1}
 .fert{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px;align-items:center}
@@ -245,7 +257,7 @@ footer{color:var(--mut);font-size:15px}
 @media (min-width:600px){
  .band{padding:32px max(4vw,24px)}
  h1{font-size:1.4rem}
- .intro{padding:0 max(4vw,24px) 18px}
+ .intro{padding:18px max(4vw,24px) 0}
  .scene-wrap{margin:0;padding:0}
  .bar{display:flex;flex-wrap:wrap;align-items:center}
  .bar .day{order:0;margin-left:auto;grid-column:auto}
@@ -273,21 +285,22 @@ footer{color:var(--mut);font-size:15px}
  .mgrid{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:24px;align-items:start}
  .src{columns:2 380px;column-gap:32px}
 }
-@media (min-width:900px) and (min-height:820px){.stage{position:sticky;top:12px}}
+@media (min-width:900px) and (min-height:820px){.stage{position:sticky;top:calc(var(--hdr) + 12px)}}
 @media (prefers-reduced-motion:reduce){.row i span,.snav,.snav .prog i{transition:none}}
 </style>
 </head>
 <body id="top">
 <header>
  <div class="topbar">
-  <a class="brand" href="#top" id="brand" style="color:inherit;text-decoration:none"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#3b2416"/><path d="M16 17V7" stroke="#6fbf5f" stroke-width="2.4" stroke-linecap="round"/><path d="M16 11c-4-4-8-2-8-2s1 5 8 4m0-3c4-4 8-2 8-2s-1 5-8 4" fill="#6fbf5f"/><path d="M16 17c0 4-4 5-6 9m6-9c0 4 4 5 6 9m-6-9v10" stroke="#f1dcc0" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><h1>Root symbiosis lab</h1></a>
-  <a class="btn quizlink" href="#quiz">Quiz</a>
+  <a class="brand" href="#top" id="brand"><img src="icons/root-symbiosis-icon.svg" width="32" height="32" alt=""><h1>Root symbiosis lab</h1></a>
+  <nav class="tabs" aria-label="Sections" id="tabs"></nav>
+  <button type="button" class="ibtn lab" id="menuBtn" aria-haspopup="dialog" aria-label="Sections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span class="lbl">Sections</span></button>
   <button type="button" class="ibtn lab" id="themeBtn" aria-haspopup="dialog"><span id="themeIco"></span><span class="lbl" id="themeLbl">Theme</span></button>
  </div>
- <div class="intro"><p>A plant pays the soil in sugar. Fungi, bacteria and rhizobia pay back in water, nitrogen, phosphorus and potassium. Change the partners and the weather, then watch the trade.</p></div>
 </header>
+<div class="intro"><p>A plant pays the soil in sugar. Fungi, bacteria and rhizobia pay back in water, nitrogen, phosphorus and potassium. Change the partners and the weather, then watch the trade.</p></div>
 
-<main class="band">
+<main class="band" id="sim">
  <div class="wrap app">
   <section class="stage">
    <nav class="snav" id="snav" aria-label="Scenarios">
@@ -354,6 +367,14 @@ footer{color:var(--mut);font-size:15px}
  </div>
 </div>
 
+<div class="sheet" id="menuDlg" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
+ <div class="sheet-card">
+  <button type="button" class="sheet-x" id="menuX" aria-label="Close">×</button>
+  <h2 id="menuTitle">Sections</h2>
+  <ul class="slist" id="menuList"></ul>
+ </div>
+</div>
+
 <div class="sheet" id="themeDlg" role="dialog" aria-modal="true" aria-labelledby="themeTitle" hidden>
  <div class="sheet-card">
   <button type="button" class="sheet-x" id="themeX" aria-label="Close">×</button>
@@ -386,7 +407,7 @@ footer{color:var(--mut);font-size:15px}
   <h2 class="sec">Challenges</h2>
   <p class="lede">Missions that need you to think like a soil scientist. Start one, change whatever you like, and the app checks when you have done it.</p>
   <div class="mis" id="mis"></div>
-  <div class="logbar"><h2>Experiment log</h2><button id="logcopy">Copy as table</button><button id="logclear">Clear</button></div>
+  <div class="logbar" id="log"><h2>Experiment log</h2><button id="logcopy">Copy as table</button><button id="logclear">Clear</button></div>
   <p class="lede" style="margin:0 0 8px">Press "Log this result" under the plant readout to add a row. Copy pastes straight into a spreadsheet or report.</p>
   <div class="scroll"><table id="logt"></table></div>
   <textarea id="logfb" hidden readonly aria-label="Log text to copy"></textarea>
@@ -405,7 +426,7 @@ footer{color:var(--mut);font-size:15px}
  </div>
 </section>
 
-<section class="band">
+<section class="band" id="partners">
  <div class="wrap">
   <h2 class="sec">Four partners, one economy</h2>
   <p class="lede">Up to a fifth of the sugar a plant makes leaves through its roots. It is not waste: it buys services a root cannot perform alone. When nutrients are cheap in the soil, the plant cuts the payments and its partners shrink.</p>
@@ -945,6 +966,32 @@ $('#slist').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;
  hideDlg();if(i===curScen){history.back();return}history.replaceState({scen:i,dlg:null},'');preset(i)};
 $('#scur').onclick=()=>openD($('#scenDlg'));
 $('#themeBtn').onclick=()=>openD($('#themeDlg'));
+/* Sections: tabs in the top bar on wide screens, a list behind the Sections button on phones (Quiz lives here).
+   Each jump is a history step, so Back returns to where you were; picking from the list takes over the
+   list's own history entry, so one Back closes nothing twice. */
+const SECS=[['sim','Simulation','Grow the plant; change partners, soil and weather'],['micro','Microscope','Six scenes in 2D and 3D, with real microscopy guides'],
+ ['challenges','Challenges','Six missions to solve'],['log','Experiment log','The results you have recorded'],['quiz','Quiz','24 questions on nutrient cycling'],
+ ['partners','Partners','Who gives what, and what each one gets'],['sources','Sources','The science behind the app']];
+$('#tabs').innerHTML=SECS.filter(s=>s[0]!='log').map(([id,n])=>`<a href="#${id}" data-sec="${id}">${n}</a>`).join('');
+$('#menuList').innerHTML=SECS.map(([id,n,d],i)=>`<li><button type="button" data-sec="${id}"><span class="n">${i+1}</span><span><b>${n}</b><small>${d}</small></span></button></li>`).join('');
+function goSec(id,fromList){
+ const el=document.getElementById(id);if(!el)return;
+ if(fromList){hideDlg();history.replaceState(Object.assign({},history.state,{dlg:null}),'','#'+id)}
+ else history.pushState(Object.assign({},history.state,{dlg:null}),'','#'+id);
+ el.scrollIntoView({behavior:reduce?'auto':'smooth'});
+}
+new ResizeObserver(()=>document.documentElement.style.setProperty('--hdr',$('header').offsetHeight+'px')).observe($('header'));
+$('#menuBtn').onclick=()=>openD($('#menuDlg'));
+$('#menuX').onclick=closeDlg;$('#menuDlg').onclick=e=>{if(e.target.id=='menuDlg')closeDlg()};
+$('#menuList').onclick=e=>{const b=e.target.closest('[data-sec]');if(b)goSec(b.dataset.sec,true)};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const id=a.getAttribute('href').slice(1);
+ if(id=='top'){e.preventDefault();history.pushState(Object.assign({},history.state,{dlg:null}),'','#top');scrollTo({top:0,behavior:reduce?'auto':'smooth'});return}
+ if(document.getElementById(id)){e.preventDefault();goSec(id)}});
+/* the section you are reading is marked in the tabs and the list */
+{const seen=new Map();const io=new IntersectionObserver(es=>{es.forEach(x=>seen.set(x.target.id,x.isIntersecting));
+ const cur=SECS.map(s=>s[0]).filter(id=>id!='log').find(id=>seen.get(id))||'sim';
+ document.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-current',b.dataset.sec==cur))},{rootMargin:'-45% 0px -50% 0px'});
+ SECS.forEach(([id])=>{if(id!='log')io.observe(document.getElementById(id))})}
 $('#themeX').onclick=closeDlg;$('#themeDlg').onclick=e=>{if(e.target.id=='themeDlg')closeDlg()};
 $('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;themePick=b.dataset.th;
  try{localStorage.setItem('rsl-theme',themePick)}catch(err){} // a phone that refuses to save still switches for this visit

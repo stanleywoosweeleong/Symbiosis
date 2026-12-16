@@ -6,6 +6,10 @@ Open `index.html` in a browser. No build step.
 
 **Mobile first and themed.** The layout is written for a phone first (17 px text, nothing smaller than 15 px, 44 px tap targets, no sideways scrolling); wider screens add a two-column layout. On a phone the scene stays pinned at the top while you scroll through the controls, so you can watch it react. The theme button in the top bar offers Auto (follows the device), Light and Dark; the choice is remembered.
 
+**Navigation.** The top bar stays pinned. On wide screens it shows tabs for each section (Simulation, Microscope, Challenges, Quiz, Partners, Sources), with the one you are reading highlighted; on phones the same list, plus the experiment log, sits behind the Sections button. Every jump is a browser-history step, so Back returns to where you were and closes an open list first. Scenarios have their own bar above the scene (a bottom bar on phones).
+
+**Installable.** `manifest.webmanifest` gives the app its own id (`/Symbiosis/`), so a phone never confuses it with another app on the same site. Icons live in `icons/` and carry the app's name (`root-symbiosis-*`); `node tools/make-icons.js` redraws every size from one SVG.
+
 ## What is in it
 
 - **Simulation**: toggle partners (fungi, rhizobia, bacteria, root-rot pathogen), change sunlight, rain, organic matter, soil pH, temperature and soil texture (sand, loam, clay), run day and night, add fertiliser, or pick one of 16 scenarios.
