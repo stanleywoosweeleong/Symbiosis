@@ -62,7 +62,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--on);border:4px solid var(--surface);box-shadow:0 0 0 1.5px var(--on)}
 
 /* top bar */
-header{position:sticky;top:0;z-index:30;background:var(--top);color:var(--top-ink);border-bottom:1px solid var(--line)}
+header{position:relative;z-index:30;background:var(--top);color:var(--top-ink);border-bottom:1px solid var(--line)}
 .topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));max-width:1240px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0}
 .brand svg{width:32px;height:32px;flex:none}
@@ -75,7 +75,7 @@ h1{font-size:1.3rem;font-weight:800;white-space:nowrap;overflow:hidden;text-over
 .tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:22px;color:var(--mut);font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap}
 @media (hover:hover){.tabs a:hover{color:var(--ink);background:var(--surface2)}}
 .tabs a[aria-current=true]{color:var(--on-ink);background:var(--on)}
-@media (min-width:1000px){.tabs{display:flex;gap:2px;margin:0 8px 0 auto}#menuBtn{display:none}.brand{margin-right:0}}
+@media (min-width:1000px){header{position:sticky;top:0}.tabs{display:flex;gap:2px;margin:0 8px 0 auto}.brand{margin-right:0}.bnav{display:none}body{padding-bottom:0}}
 section[id],main[id],#log{scroll-margin-top:calc(var(--hdr) + 8px)}
 .intro{margin:0 auto;padding:14px 16px 0;max-width:1240px;color:var(--mut);font-size:1rem}
 .intro p{margin:0;max-width:62ch}
@@ -83,9 +83,8 @@ section[id],main[id],#log{scroll-margin-top:calc(var(--hdr) + 8px)}
 /* simulation: on a phone the scene stays pinned at the top while the controls scroll beneath it */
 .app{display:grid;gap:16px}
 .stage{display:contents}
-.scene-wrap{position:relative;z-index:5;background:var(--bg);margin:0 -16px;padding:0 16px}
+.scene-wrap{position:relative}
 #scene{display:block;width:100%;aspect-ratio:1000/760;border-radius:14px;background:#3b2416;cursor:crosshair;touch-action:manipulation}
-@media (max-width:899px) and (min-height:640px){.scene-wrap{position:sticky;top:var(--hdr);padding-block:8px;box-shadow:0 8px 12px -10px rgba(0,0,0,.35)}}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bar .day{grid-column:1/-1;font:700 18px Outfit,sans-serif;order:-1}
 .fert{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px;align-items:center}
@@ -127,11 +126,12 @@ button.wide{width:100%;border-radius:12px;margin-top:10px}
 .pbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 
 /* scenario bar (phones: a bottom bar while the simulation is on screen) */
-.snav{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;overflow:hidden}
+.snav{background:none;border:0}
 .snav .prog{height:4px;background:var(--line)}
 .snav .prog i{display:block;height:100%;width:0;background:var(--on);border-radius:0 2px 2px 0;transition:width .25s}
-.snav-in{display:flex;align-items:center;gap:10px;padding:8px 10px}
-.snav .cur{flex:1;min-height:48px;justify-content:flex-start;gap:10px;padding:0 14px;border-radius:999px;background:var(--bg);text-align:left}
+.snav-in{display:flex;align-items:center;gap:8px}
+.snav .cur{flex:1;min-height:48px;justify-content:flex-start;gap:10px;padding:0 14px;border-radius:14px;background:var(--surface);text-align:left}
+.snav .nb{width:44px;height:44px;border-radius:14px}
 .snav .cur svg{width:22px;height:22px;flex:none}
 .snav .cur>span{min-width:0;line-height:1.25}
 .snav .cur b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -140,11 +140,18 @@ button.wide{width:100%;border-radius:12px;margin-top:10px}
 .nb svg{width:24px;height:24px}
 .nb.pri{background:var(--on);border-color:var(--on);color:var(--on-ink)}
 .nb:disabled{opacity:.35}
-@media (max-width:600px){
- .snav{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:0;border-width:1.5px 0 0;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);transform:translateY(110%);transition:transform .2s;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
- .snav.show{transform:none}
- body.snav-on{padding-bottom:84px}
-}
+/* bottom bar (below 1000 px): the section you are in on the left (tap for the list), previous and next on the right */
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1.5px solid var(--line);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-shadow:0 -4px 16px rgba(0,0,0,.1)}
+.bnav .prog{height:4px;background:var(--line)}
+.bnav .prog i{display:block;height:100%;width:0;background:var(--on);border-radius:0 2px 2px 0;transition:width .25s}
+.bnav-in{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 12px}
+.bnav .cur{flex:1;min-height:48px;justify-content:flex-start;gap:10px;padding:0 14px;border-radius:999px;background:var(--bg);text-align:left}
+.bnav .cur svg{width:22px;height:22px;flex:none}
+.bnav .cur>span{min-width:0;line-height:1.25}
+.bnav .cur b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bnav .cur small{display:block;font-weight:600;font-size:15px;color:var(--mut);line-height:1.2}
+.snav{margin:0}
 
 /* sheets (scenario list, theme) */
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:grid;align-items:end;justify-items:center}
@@ -258,7 +265,6 @@ footer{color:var(--mut);font-size:15px}
  .band{padding:32px max(4vw,24px)}
  h1{font-size:1.4rem}
  .intro{padding:18px max(4vw,24px) 0}
- .scene-wrap{margin:0;padding:0}
  .bar{display:flex;flex-wrap:wrap;align-items:center}
  .bar .day{order:0;margin-left:auto;grid-column:auto}
  .fert{display:flex;grid-column:auto}
@@ -276,7 +282,7 @@ footer{color:var(--mut);font-size:15px}
  #logt td[data-l]::before{content:none}
  #logt th{white-space:nowrap}
 }
-@media (min-width:601px){.sheet{align-items:center}.sheet-card{border-radius:20px}.snav{margin-bottom:10px}}
+@media (min-width:601px){.sheet{align-items:center}.sheet-card{border-radius:20px}}
 @media (min-width:820px){.qz{grid-template-columns:minmax(0,1fr) minmax(220px,.45fr);gap:24px}}
 @media (min-width:900px){
  .app{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:24px;align-items:start}
@@ -286,7 +292,7 @@ footer{color:var(--mut);font-size:15px}
  .src{columns:2 380px;column-gap:32px}
 }
 @media (min-width:900px) and (min-height:820px){.stage{position:sticky;top:calc(var(--hdr) + 12px)}}
-@media (prefers-reduced-motion:reduce){.row i span,.snav,.snav .prog i{transition:none}}
+@media (prefers-reduced-motion:reduce){.row i span,.snav .prog i,.bnav .prog i{transition:none}}
 </style>
 </head>
 <body id="top">
@@ -294,7 +300,6 @@ footer{color:var(--mut);font-size:15px}
  <div class="topbar">
   <a class="brand" href="#top" id="brand"><img src="icons/root-symbiosis-icon.svg" width="32" height="32" alt=""><h1>Root symbiosis lab</h1></a>
   <nav class="tabs" aria-label="Sections" id="tabs"></nav>
-  <button type="button" class="ibtn lab" id="menuBtn" aria-haspopup="dialog" aria-label="Sections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span class="lbl">Sections</span></button>
   <button type="button" class="ibtn lab" id="themeBtn" aria-haspopup="dialog"><span id="themeIco"></span><span class="lbl" id="themeLbl">Theme</span></button>
  </div>
 </header>
@@ -304,11 +309,11 @@ footer{color:var(--mut);font-size:15px}
  <div class="wrap app">
   <section class="stage">
    <nav class="snav" id="snav" aria-label="Scenarios">
-    <div class="prog" aria-hidden="true"><i id="sprog"></i></div>
+    <i id="sprog" hidden></i>
     <div class="snav-in">
      <button type="button" class="cur" id="scur" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M16 13.5v7l5.5-3.5z" fill="currentColor"/></svg><span><small id="snum">Scenario</small><b id="sname">Choose a scenario</b></span></button>
      <button type="button" class="nb" id="sprev" aria-label="Previous scenario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M19 5.5v13L9 12z" fill="currentColor"/></svg></button>
-     <button type="button" class="nb pri" id="snext" aria-label="Next scenario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 5.5v13L15 12z" fill="currentColor"/></svg></button>
+     <button type="button" class="nb" id="snext" aria-label="Next scenario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 5.5v13L15 12z" fill="currentColor"/></svg></button>
     </div>
    </nav>
    <div class="scene-wrap"><canvas id="scene" aria-label="Animated cross-section of a plant, its roots and the soil around them"></canvas></div>
@@ -366,6 +371,15 @@ footer{color:var(--mut);font-size:15px}
   <ul class="slist" id="slist"></ul>
  </div>
 </div>
+
+<nav class="bnav" id="bnav" aria-label="Sections">
+ <div class="prog" aria-hidden="true"><i id="bprog"></i></div>
+ <div class="bnav-in">
+  <button type="button" class="cur" id="bcur" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M16 13.5v7l5.5-3.5z" fill="currentColor"/></svg><span><small id="bnum">Section 1 of 7</small><b id="bname">Simulation</b></span></button>
+  <button type="button" class="nb" id="bprev" aria-label="Previous section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M19 5.5v13L9 12z" fill="currentColor"/></svg></button>
+  <button type="button" class="nb pri" id="bnext" aria-label="Next section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 5.5v13L15 12z" fill="currentColor"/></svg></button>
+ </div>
+</nav>
 
 <div class="sheet" id="menuDlg" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
  <div class="sheet-card">
@@ -980,8 +994,14 @@ function goSec(id,fromList){
  else history.pushState(Object.assign({},history.state,{dlg:null}),'','#'+id);
  el.scrollIntoView({behavior:reduce?'auto':'smooth'});
 }
-new ResizeObserver(()=>document.documentElement.style.setProperty('--hdr',$('header').offsetHeight+'px')).observe($('header'));
-$('#menuBtn').onclick=()=>openD($('#menuDlg'));
+new ResizeObserver(()=>{const hd=$('header');document.documentElement.style.setProperty('--hdr',(getComputedStyle(hd).position=='sticky'?hd.offsetHeight:0)+'px')}).observe($('header'));
+$('#bcur').onclick=()=>openD($('#menuDlg'));
+const NAVS=SECS.map(s=>s[0]);let curSec='sim';
+$('#bprev').onclick=()=>{const k=NAVS.indexOf(curSec);if(k>0&&tapOk())goSec(NAVS[k-1])};
+$('#bnext').onclick=()=>{const k=NAVS.indexOf(curSec);if(k<NAVS.length-1&&tapOk())goSec(NAVS[k+1])};
+function secBar(){const k=NAVS.indexOf(curSec),s=SECS.find(x=>x[0]==curSec);
+ $('#bname').textContent=s[1];$('#bnum').textContent=`Section ${k+1} of ${NAVS.length}`;$('#bcur').setAttribute('aria-label','Sections: '+s[1]);
+ $('#bprog').style.width=k/(NAVS.length-1)*100+'%';$('#bprev').disabled=k==0;$('#bnext').disabled=k==NAVS.length-1}
 $('#menuX').onclick=closeDlg;$('#menuDlg').onclick=e=>{if(e.target.id=='menuDlg')closeDlg()};
 $('#menuList').onclick=e=>{const b=e.target.closest('[data-sec]');if(b)goSec(b.dataset.sec,true)};
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const id=a.getAttribute('href').slice(1);
@@ -989,9 +1009,12 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
  if(document.getElementById(id)){e.preventDefault();goSec(id)}});
 /* the section you are reading is marked in the tabs and the list */
 {const seen=new Map();const io=new IntersectionObserver(es=>{es.forEach(x=>seen.set(x.target.id,x.isIntersecting));
- const cur=SECS.map(s=>s[0]).filter(id=>id!='log').find(id=>seen.get(id))||'sim';
- document.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-current',b.dataset.sec==cur))},{rootMargin:'-45% 0px -50% 0px'});
- SECS.forEach(([id])=>{if(id!='log')io.observe(document.getElementById(id))})}
+ // the log sits inside Challenges, so the later (inner) match wins
+ const cur=[...NAVS].reverse().find(id=>seen.get(id))||curSec;curSec=cur;secBar();
+ document.querySelectorAll('#menuList [data-sec]').forEach(b=>b.setAttribute('aria-current',b.dataset.sec==cur));
+ document.querySelectorAll('#tabs [data-sec]').forEach(b=>b.setAttribute('aria-current',b.dataset.sec==(cur=='log'?'challenges':cur)))},{rootMargin:'-45% 0px -50% 0px'});
+ secBar();
+ SECS.forEach(([id])=>io.observe(document.getElementById(id)))}
 $('#themeX').onclick=closeDlg;$('#themeDlg').onclick=e=>{if(e.target.id=='themeDlg')closeDlg()};
 $('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;themePick=b.dataset.th;
  try{localStorage.setItem('rsl-theme',themePick)}catch(err){} // a phone that refuses to save still switches for this visit
@@ -1002,7 +1025,6 @@ let tapAt=0;const tapOk=()=>{const t=Date.now();if(t-tapAt<500)return false;tapA
 $('#sprev').onclick=()=>{const k=SORD.indexOf(curScen);if(k>0&&tapOk())pickScen(SORD[k-1])};
 $('#snext').onclick=()=>{const k=curScen==null?-1:SORD.indexOf(curScen);if(k<SORD.length-1&&tapOk())pickScen(SORD[k+1])};
 /* phones: the bar sits at the bottom only while the simulation is on screen */
-new IntersectionObserver(es=>es.forEach(x=>{$('#snav').classList.toggle('show',x.isIntersecting);document.body.classList.toggle('snav-on',x.isIntersecting)}),{rootMargin:'0px 0px -30% 0px'}).observe($('main.band'));
 function preset(i){
  const p=PRESETS[i][1];Object.assign(S,{ph:6.5,temp:20,tex:'loam',dn:false,path:false},p);delete S.fert;delete S.lowK;reset();
  if(p.fert){fert('N',45);fert('A',45);fert('P',60);fert('K',50)}
