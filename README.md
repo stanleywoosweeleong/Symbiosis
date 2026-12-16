@@ -4,6 +4,8 @@ An interactive simulation of a plant, its roots, the soil and its microbes: myco
 
 Open `index.html` in a browser. No build step.
 
+**Mobile first and themed.** The layout is written for a phone first (17 px text, nothing smaller than 15 px, 44 px tap targets, no sideways scrolling); wider screens add a two-column layout. On a phone the scene stays pinned at the top while you scroll through the controls, so you can watch it react. The theme button in the top bar offers Auto (follows the device), Light and Dark; the choice is remembered.
+
 ## What is in it
 
 - **Simulation**: toggle partners (fungi, rhizobia, bacteria, root-rot pathogen), change sunlight, rain, organic matter, soil pH, temperature and soil texture (sand, loam, clay), run day and night, add fertiliser, or pick one of 16 scenarios.
