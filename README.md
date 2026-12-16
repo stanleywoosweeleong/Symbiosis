@@ -7,6 +7,7 @@ Open `index.html` in a browser. No build step.
 ## What is in it
 
 - **Simulation**: toggle partners (fungi, rhizobia, bacteria, root-rot pathogen), change sunlight, rain, organic matter, soil pH, temperature and soil texture (sand, loam, clay), run day and night, add fertiliser, or pick one of 16 scenarios.
+- **Scenario navigation** (as in the Wood Vinegar and Soil Recovery apps): the current scenario on the left (tap for a grouped list), previous and next buttons on the right, and a progress strip. On phones it is a bottom bar while the simulation is on screen. Each pick is a browser-history step, so the phone's Back button returns to the previous scenario and closes the list first.
 - **Light**: a light response curve with a compensation point; sun plant or shade plant.
 - **Nitrogen cycle**: mineralisation to ammonium, nitrification to nitrate, rhizobia fixing nitrogen, leaching, ammonia loss in alkaline soil, denitrification in waterlogged soil.
 - **Soil chemistry**: pH changes nutrient availability (iron shortage on chalk, aluminium and magnesium problems on acid soil).

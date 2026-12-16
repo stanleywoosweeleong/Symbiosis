@@ -69,7 +69,40 @@ input[type=range]{width:100%;height:44px;accent-color:var(--leaf)}
 .partners button{margin-top:auto;align-self:start}
 [hidden]{display:none!important}
 select{font:600 16px "Nunito Sans",sans-serif;min-height:44px;padding:0 12px;border-radius:22px;border:1.5px solid #5a3c28;background:#3d2718;color:#f6ead9;max-width:100%}
-.scen{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;color:#dcc7b0}
+.snav{margin-bottom:10px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden}
+.snav .prog{height:4px;background:var(--line)}
+.snav .prog i{display:block;height:100%;width:0;background:var(--leaf);border-radius:0 2px 2px 0;transition:width .25s}
+.snav-in{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.snav .cur{flex:1;min-height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:999px;background:var(--bg);text-align:left;font-weight:700;font-size:16px}
+.snav .cur svg{width:22px;height:22px;flex:none}
+.snav .cur b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snav .cur small{display:block;font-weight:600;font-size:14px;color:var(--mut);line-height:1.2}
+.snav .cur>span{min-width:0;line-height:1.25}
+.nb{width:48px;height:48px;flex:none;border-radius:50%;padding:0;display:grid;place-items:center}
+.nb svg{width:24px;height:24px}
+.nb.pri{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.nb:disabled{opacity:.35;cursor:default}
+@media (max-width:600px){
+ .snav{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;border-radius:0;border-width:1.5px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);transform:translateY(110%);transition:transform .2s}
+ .snav.show{transform:none}
+ body.snav-on{padding-bottom:84px}
+}
+@media (prefers-reduced-motion:reduce){.snav,.snav .prog i{transition:none}}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:grid;align-items:end;justify-items:center}
+.sheet-card{position:relative;width:min(520px,100%);max-height:88vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+@media (min-width:601px){.sheet{align-items:center}.sheet-card{border-radius:20px}}
+.sheet-card h2{font-size:24px;padding-right:52px;margin:4px 0 2px}
+.sheet-card>p{margin:0 0 6px;color:var(--mut);font-size:15px}
+.sheet-x{position:absolute;top:10px;right:10px;width:44px;height:44px;padding:0;border-radius:50%;font-size:24px;line-height:1}
+.slist{list-style:none;margin:0;padding:0}
+.slist h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:16px 8px 4px}
+.slist button{width:100%;min-height:52px;display:flex;gap:12px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:8px}
+.slist button:hover{background:var(--card)}
+.slist .n{width:26px;flex:none;color:var(--mut);font-variant-numeric:tabular-nums}
+.slist b{display:block;font-size:16px}
+.slist small{display:block;color:var(--mut);font-weight:400;font-size:15px;line-height:1.35}
+.slist button[aria-current=true]{box-shadow:inset 4px 0 var(--leaf);background:var(--card)}
+.slist button[aria-current=true] b{color:var(--leaf)}
 .tog button.bad.on{background:#a8452e;border-color:#a8452e;color:#fff}
 button.wide{width:100%;border-radius:12px;margin-top:8px}
 .pbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -157,7 +190,6 @@ footer{color:var(--mut);font-size:14px}
    <h1>Root symbiosis lab</h1>
    <p>A plant pays the soil in sugar. Fungi, bacteria and rhizobia pay back in water, nitrogen, phosphorus and potassium. Change the partners and the weather, then watch the trade.</p>
   </div>
-  <label class="scen" for="scen">Scenario <select id="scen"></select></label>
   <a class="btn quizlink" href="#quiz">Quiz mode</a>
  </div>
 </header>
@@ -165,6 +197,14 @@ footer{color:var(--mut);font-size:14px}
 <main class="band">
  <div class="wrap app">
   <section class="stage">
+   <nav class="snav" id="snav" aria-label="Scenarios">
+    <div class="prog" aria-hidden="true"><i id="sprog"></i></div>
+    <div class="snav-in">
+     <button type="button" class="cur" id="scur" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M16 13.5v7l5.5-3.5z" fill="currentColor"/></svg><span><small id="snum">Scenario</small><b id="sname">Choose a scenario</b></span></button>
+     <button type="button" class="nb" id="sprev" aria-label="Previous scenario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M19 5.5v13L9 12z" fill="currentColor"/></svg></button>
+     <button type="button" class="nb pri" id="snext" aria-label="Next scenario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 5.5v13L15 12z" fill="currentColor"/></svg></button>
+    </div>
+   </nav>
    <canvas id="scene" aria-label="Animated cross-section of a plant, its roots and the soil around them"></canvas>
    <div class="bar">
     <button id="play" class="on">Pause</button>
@@ -212,6 +252,15 @@ footer{color:var(--mut);font-size:14px}
   </aside>
  </div>
 </main>
+
+<div class="sheet" id="scenDlg" role="dialog" aria-modal="true" aria-labelledby="scenTitle" hidden>
+ <div class="sheet-card">
+  <button type="button" class="sheet-x" id="scenX" aria-label="Close">×</button>
+  <h2 id="scenTitle">Scenarios</h2>
+  <p>Each one replants and sets the partners, weather and soil. Change anything afterwards.</p>
+  <ul class="slist" id="slist"></ul>
+ </div>
+</div>
 
 <section class="band" id="micro">
  <div class="wrap">
@@ -735,13 +784,61 @@ const PRESETS=[
  ['Heatwave (35 °C)',{myco:true,rhiz:true,bact:true,sun:.95,rain:.3,om:.65,temp:35}],
  ['Day and night',{myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.65,dn:true}]
 ];
-$('#scen').innerHTML='<option value="" disabled selected>Choose one</option>'+PRESETS.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');
-$('#scen').onchange=e=>preset(+e.target.value);
+/* Scenario navigation, as in the Wood Vinegar and Soil Recovery apps: the scenario you are in on the left
+   (tap for the list), previous and next on the right, a progress strip on top. On phones it is a bottom bar
+   while the simulation is on screen. Each pick is a browser-history step, so Back returns to the previous
+   scenario, and closes the list first when it is open. */
+const SGROUPS=[
+ ['Partners and feeding',[[0,'Everyone trading: the baseline'],[1,'No fungi, rhizobia or bacteria'],[3,'Fertiliser pours in; partners get lazy'],[5,'Sandy soil, little potassium'],[12,'Pathogen attacks; no protective microbes']]],
+ ['Light and time',[[4,'Too little light for a sun plant'],[7,'Near the compensation point'],[8,'Shade plant on a rich, dim floor'],[15,'Watch sugar stop at night']]],
+ ['Water and weather',[[2,'Fungi fetch water from far away'],[6,'Nitrate washes out'],[11,'No air for roots; N lost as gas'],[13,'Everything slows at 8 °C'],[14,'Respiration eats the sugar']]],
+ ['Soil chemistry',[[9,'Aluminium harm and magnesium shortage'],[10,'Iron locked up: yellow young leaves']]]
+];
+const SORD=SGROUPS.flatMap(g=>g[1].map(x=>x[0]));
+const qa=s=>[...document.querySelectorAll(s)];
+let curScen=0,openDlg=null,dlgBack=null; // the app opens on Living soil (the defaults in S)
+function scenBar(){
+ const k=curScen==null?-1:SORD.indexOf(curScen);
+ $('#sname').textContent=curScen==null?'Choose a scenario':PRESETS[curScen][0];
+ $('#snum').textContent=curScen==null?'Scenario':`Scenario ${k+1} of ${SORD.length}`;
+ $('#scur').setAttribute('aria-label','Scenarios: '+$('#sname').textContent);
+ $('#sprog').style.width=(k<0?0:k/(SORD.length-1)*100)+'%';
+ $('#sprev').disabled=k<=0;$('#snext').disabled=k==SORD.length-1;
+ qa('#slist button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===curScen));
+}
+{let n=0;$('#slist').innerHTML=SGROUPS.map(g=>`<li><h3>${g[0]}</h3><ul class="slist">${g[1].map(([i,d])=>`<li><button type="button" data-i="${i}"><span class="n">${++n}</span><span><b>${PRESETS[i][0]}</b><small>${d}</small></span></button></li>`).join('')}</ul></li>`).join('')}
+history.replaceState(Object.assign({},history.state,{scen:0,dlg:null}),'');scenBar();
+const pageParts=()=>qa('body>header,body>main,body>section,body>footer');
+function pickScen(i){if(i===curScen)return;history.pushState({scen:i,dlg:null},'');preset(i)} // one history step per pick
+function openD(d){
+ history.pushState(Object.assign({},history.state,{dlg:d.id}),'');
+ dlgBack=document.activeElement;openDlg=d;d.hidden=false;pageParts().forEach(e=>e.inert=true);
+ const c=d.querySelector('[aria-current=true]');setTimeout(()=>{(c||d.querySelector('.sheet-x')).focus();if(c)c.scrollIntoView({block:'center'})},30);
+}
+function hideDlg(){if(!openDlg)return;openDlg.hidden=true;openDlg=null;pageParts().forEach(e=>e.inert=false);if(dlgBack)dlgBack.focus({preventScroll:true})}
+function closeDlg(){if(!openDlg)return;if(history.state&&history.state.dlg)history.back();else hideDlg()}
+addEventListener('popstate',e=>{
+ const st=e.state;if(!st||!('scen' in st))return; // in-page links (#quiz and so on) are left alone
+ if(openDlg&&!st.dlg){hideDlg();if(st.scen===curScen)return}
+ if(st.dlg)return; // Forward into a closed list: ignore
+ if(st.scen!==curScen){if(st.scen==null){curScen=null;scenBar()}else preset(st.scen)}
+});
+/* a pick in the list takes over the list's history entry, so Back goes to the scenario before */
+$('#slist').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;
+ hideDlg();if(i===curScen){history.back();return}history.replaceState({scen:i,dlg:null},'');preset(i)};
+$('#scur').onclick=()=>openD($('#scenDlg'));
+$('#scenX').onclick=closeDlg;$('#scenDlg').onclick=e=>{if(e.target.id=='scenDlg')closeDlg()};
+addEventListener('keydown',e=>{if(e.key=='Escape')closeDlg()});
+let tapAt=0;const tapOk=()=>{const t=Date.now();if(t-tapAt<500)return false;tapAt=t;return true}; // a quick double tap moves one scenario
+$('#sprev').onclick=()=>{const k=SORD.indexOf(curScen);if(k>0&&tapOk())pickScen(SORD[k-1])};
+$('#snext').onclick=()=>{const k=curScen==null?-1:SORD.indexOf(curScen);if(k<SORD.length-1&&tapOk())pickScen(SORD[k+1])};
+/* phones: the bar sits at the bottom only while the simulation is on screen */
+new IntersectionObserver(es=>es.forEach(x=>{$('#snav').classList.toggle('show',x.isIntersecting);document.body.classList.toggle('snav-on',x.isIntersecting)}),{rootMargin:'0px 0px -30% 0px'}).observe($('main.band'));
 function preset(i){
  const p=PRESETS[i][1];Object.assign(S,{ph:6.5,temp:20,tex:'loam',dn:false,path:false},p);delete S.fert;delete S.lowK;reset();
  if(p.fert){fert('N',45);fert('A',45);fert('P',60);fert('K',50)}
  if(p.lowK){parts=parts.filter(q=>q.t!='K'||rnd()<.12);P.K=.6}
- S.fertUsed=!!p.fert;$('#scen').value=i;syncUI();
+ S.fertUsed=!!p.fert;curScen=i;scenBar();syncUI();
 }
 function fert(t,n){S.fertUsed=true;for(let i=0;i<n;i++)addP(t,30+rnd()*940,G+4+rnd()*40)}
 $('#fertN').onclick=()=>{fert('N',20);fert('A',20)};
@@ -1572,7 +1669,7 @@ function renderLog(){
  logs.forEach(l=>{const r=t.insertRow();l.forEach(v=>{r.insertCell().textContent=v})});
 }
 $('#logit').onclick=()=>{
- const sel=$('#scen'),sn=sel.value===''?'Custom':PRESETS[+sel.value][0];
+ const sn=curScen==null?'Custom':PRESETS[curScen][0];
  logs.push([dayNum(),sn,S.plant=='shade'?'Shade':'Sun',Math.round(ppfdPeak()),S.temp,S.ph.toFixed(1),S.tex,Math.round(S.rain*100),S.myco?'on':'off',S.rhiz?'on':'off',S.bact?'on':'off',S.path?'on':'off',Math.round(P.bio),$('#limit').textContent,lostN()]);
  try{localStorage.setItem('rsl-log',JSON.stringify(logs))}catch(e){}
  renderLog();banner('Logged. See the experiment log under Challenges.');
