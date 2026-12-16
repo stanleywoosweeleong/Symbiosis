@@ -105,7 +105,11 @@ button.wide{width:100%;border-radius:12px;margin-top:10px}
 .row i span{display:block;height:100%;border-radius:6px;transition:width .3s}
 .row em{font-style:normal;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:0}
-#trend{width:100%;height:120px;display:block;margin-top:8px}
+.key{list-style:none;margin:14px 0 6px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:15px}
+.key li{display:flex;align-items:center;gap:8px;line-height:1.25}
+.key i{width:20px;height:4px;border-radius:2px;flex:none}
+.key b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut)}
+#trend{width:100%;height:130px;display:block}
 #msg{margin:12px 0 0;font-size:16px;color:var(--mut);min-height:3em}
 #mbanner{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--on);color:var(--on-ink);font-weight:700}
 .pbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
@@ -334,6 +338,7 @@ footer{color:var(--mut);font-size:15px}
    <div class="panel">
     <h2>Where the nutrients came from</h2>
     <div class="rows" id="routes"></div>
+    <ul class="key" id="tkey" aria-label="Chart key"></ul>
     <canvas id="trend" aria-label="Plant size and soil nutrients over time"></canvas>
    </div>
   </aside>
@@ -785,27 +790,40 @@ function drawSeed(){
  ctx.strokeStyle='#4b8a33';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(SX,G);ctx.lineTo(SX,G-32);ctx.stroke();
  ctx.fillStyle='#6aa84f';for(const sd of [-1,1]){ctx.beginPath();ctx.ellipse(SX+sd*9,G-30,10,4.5,sd*.4,0,7);ctx.fill()}
 }
-function label(x,y,txt,ax,ay){
- const fs=Math.max(15,14*W/cv.clientWidth);ctx.font=`600 ${fs}px "Nunito Sans",sans-serif`;
- const w=ctx.measureText(txt).width+fs*.8,hh=fs*1.5;
- x=cl(x,4,W-w-4);
- ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(x+w/2,y+hh/2);ctx.stroke();
- ctx.fillStyle='rgba(20,12,6,.8)';ctx.beginPath();ctx.roundRect(x,y,w,hh,6);ctx.fill();
- ctx.fillStyle='#fff';ctx.fillText(txt,x+fs*.4,y+fs*1.08);
+/* Labels are kept at 15 px or more on screen, so on a phone each one is large next to the picture.
+   They are placed in order of importance; one that would overlap a placed label moves up or down
+   to a free spot, and is left out when there is no room. */
+let LQ=[];
+function label(x,y,txt,ax,ay){LQ.push([x,y,txt,ax,ay])}
+function placeLabels(){
+ const fs=Math.max(15,14*W/cv.clientWidth),hh=fs*1.5,gap=6,done=[];
+ ctx.font=`600 ${fs}px "Nunito Sans",sans-serif`;
+ const hit=(a)=>done.some(b=>a.x<b.x+b.w+gap&&b.x<a.x+a.w+gap&&a.y<b.y+b.h+gap&&b.y<a.y+a.h+gap);
+ for(const [x0,y0,txt,ax,ay] of LQ){
+  const w=ctx.measureText(txt).width+fs*.8,x=cl(x0,4,W-w-4);let box=null;
+  for(const k of [0,1,-1,2,-2,3,-3]){const y=y0+k*(hh+gap);if(y<4||y>H-hh-4)continue;const b={x,y,w,h:hh};if(!hit(b)){box=b;break}}
+  if(box)done.push(Object.assign(box,{txt,ax,ay}));
+ }
+ // every leader line first, then the boxes, so no line runs across another label
+ ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=Math.max(1,fs/15);
+ for(const b of done){ctx.beginPath();ctx.moveTo(b.ax,b.ay);ctx.lineTo(cl(b.ax,b.x,b.x+b.w),b.y+hh/2);ctx.stroke()}
+ for(const b of done){ctx.fillStyle='rgba(20,12,6,.82)';ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,hh,6);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(b.txt,b.x+fs*.4,b.y+fs*1.08)}
+ LQ=[];
 }
 function drawLabels(){
  const top=stemTop();
+ if(wlF()>.2)label(20,H-60,'Waterlogged: no air in the pores',60,H-20);
+ if(lv.path>.15){const n=nodes[LES[0]];label(n.x-170,n.y+30,'Root rot lesion',n.x,n.y)}
  label(CX+90,top+50,'Leaves make sugar',CX+30,top+60);
+ let tip=null;for(const i of visN){const n=nodes[i];if(!kids[i]&&(!tip||n.y>tip.y))tip=n}
+ if(tip)label(tip.x+14,Math.min(H-30,tip.y+8),'Root tip and hairs',tip.x,tip.y);
  if(visH.length){const h=visH[visH.length-1],q=h.pts[h.len-1];label(q.x+16,q.y+14,'Fungal hyphae',q.x,q.y)}
  if(visNod.length){const n=nodes[visNod[0]];label(n.x-150,n.y-40,'Rhizobia nodule',n.x,n.y)}
  if(visB.length){const b=visB[Math.min(3,visB.length-1)];label(b.x+20,b.y+26,'Bacteria',b.x,b.y)}
- let tip=null;for(const i of visN){const n=nodes[i];if(!kids[i]&&(!tip||n.y>tip.y))tip=n}
- if(tip)label(tip.x+14,Math.min(H-30,tip.y+8),'Root tip and hairs',tip.x,tip.y);
- if(S.om>.15)label(700,G+16,'Organic matter',760,G+40);
  if(bridge&&S.myco&&lv.myco>.25){const q=bridge[8];label(q.x-40,q.y+40,'Shared fungal network',q.x,q.y)}
+ if(S.om>.15)label(700,G+16,'Organic matter',760,G+40);
  label(SX-110,G-90,'Neighbour seedling',SX,G-30);
- if(lv.path>.15){const n=nodes[LES[0]];label(n.x-170,n.y+30,'Root rot lesion',n.x,n.y)}
- if(wlF()>.2)label(20,H-60,'Waterlogged: no air in the pores',60,H-20);
+ placeLabels();
 }
 function drawHL(){
  ctx.strokeStyle='#ffe14d';ctx.lineWidth=3;
@@ -1073,19 +1091,20 @@ function lcurve(){
  $('#ppfd').textContent=`${Math.round(I).toLocaleString()} µmol photons/m²/s (full sun is about 2,000): ${v<0?'net loss, respiration exceeds photosynthesis':I<250?'small net gain':'net sugar gain'}.`;
  x.fillStyle=v<0?'#c0453f':'#ff8a1f';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(X(I),Y(Math.max(mnN,v)),6.5,0,7);x.fill();x.stroke();
 }
+const TLINES=[[0,100,'#3f8f3a','Plant size'],[1,160,'#b57cff','Soil N'],[2,160,'#ff8a1f','Soil P'],[3,160,'#ff4d6d','Soil K']];
+$('#tkey').innerHTML=TLINES.map(([,,col,name],i)=>`<li><i style="background:${col}"></i>${name}<b id="tk${i}">–</b></li>`).join('');
 function trend(){
- const c=$('#trend'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;
- if(c.width!=w*dpr){c.width=w*dpr;c.height=h*dpr}
+ const c=$('#trend'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(!w)return;
+ if(c.width!=Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
- const cs=getComputedStyle(document.body);
- x.font='600 15px "Nunito Sans",sans-serif';x.fillStyle=cs.color;
- if(hist.length<2){x.fillText('Trend appears after a few days',4,h/2);return}
- const lines=[[0,100,'#3f8f3a','Plant size'],[1,160,'#b57cff','Soil N'],[2,160,'#ff8a1f','Soil P'],[3,160,'#ff4d6d','Soil K']];
- const n=Math.max(60,hist.length);
- const ly=lines.map(([k,mx])=>h-6-cl(hist[hist.length-1][k]/mx)*(h-14)+4),ord=ly.map((_,i)=>i).sort((a,b)=>ly[a]-ly[b]);
- for(let i=1;i<ord.length;i++)ly[ord[i]]=Math.max(ly[ord[i]],ly[ord[i-1]]+14);
- lines.forEach(([k,mx,col,name],li)=>{x.strokeStyle=col;x.lineWidth=2;x.beginPath();hist.forEach((v,i)=>{const px=i/(n-1)*(w-80),py=h-6-cl(v[k]/mx)*(h-14);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
-  const v=hist[hist.length-1][k];x.fillStyle=col;x.fillText(name,(hist.length-1)/(n-1)*(w-80)+6,Math.min(h-2,ly[li]))});
+ const ink=getComputedStyle(document.body).color,last=hist[hist.length-1];
+ TLINES.forEach(([k],i)=>{$('#tk'+i).textContent=last?Math.round(last[k]):'–'});
+ x.font='600 15px "Nunito Sans",sans-serif';x.fillStyle=ink;
+ if(hist.length<2){x.globalAlpha=.75;x.fillText('The trend appears after a few days',0,h/2);x.globalAlpha=1;return}
+ const T=6,B=h-6,n=Math.max(30,hist.length);
+ x.strokeStyle=ink;x.globalAlpha=.25;x.lineWidth=1;x.beginPath();x.moveTo(0,B+.5);x.lineTo(w,B+.5);x.moveTo(0,T+.5);x.lineTo(w,T+.5);x.stroke();x.globalAlpha=1;
+ TLINES.forEach(([k,mx,col])=>{x.strokeStyle=col;x.lineWidth=2.5;x.lineJoin='round';x.beginPath();
+  hist.forEach((v,i)=>{const px=i/(n-1)*w,py=B-cl(v[k]/mx)*(B-T);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
 }
 
 // ---------- quiz ----------
