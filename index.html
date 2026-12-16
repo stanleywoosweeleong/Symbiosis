@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Root symbiosis lab</title>
-<meta name="claude:search" content="An interactive simulation of a plant and the life in the soil around its roots. Toggle mycorrhizal fungi, nitrogen-fixing rhizobia and soil bacteria, change sunlight, rain and organic matter, and watch sugar flow down to the microbes while water, nitrogen and phosphorus flow up into the plant. A living cross-section of a rhizosphere, like a biology textbook diagram that moves.">
+<meta name="claude:search" content="An interactive simulation of a plant and the life in the soil around its roots. Toggle mycorrhizal fungi, nitrogen-fixing rhizobia and soil bacteria, change sunlight, rain and organic matter, and watch sugar flow down to the microbes while water, nitrogen, phosphorus and potassium flow up into the plant. A microscope view zooms into a root hair, a fungal arbuscule and a rhizobia nodule, in 2D or as a rotatable 3D model. A quiz mode tests nutrient cycling with questions that each open a live demonstration. A living cross-section of a rhizosphere, like a biology textbook diagram that moves.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
 --bg:light-dark(#fffdf8,#120c08);--ink:light-dark(#22150c,#f3e9de);--mut:light-dark(#6b5546,#b9a594);
 --card:light-dark(#f5ede3,#1f1510);--line:light-dark(#e4d6c6,#3a2a1f);
 --soil:#3b2416;--leaf:#3f8f3a;--acc:#ff8a1f;
---cN:#b57cff;--cP:#ff8a1f;--cW:#3fb6f2;--cS:#ffd23f}
+--cN:#b57cff;--cP:#ff8a1f;--cW:#3fb6f2;--cS:#ffd23f;--cK:#ff4d6d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -67,6 +67,54 @@ input[type=range]{width:100%;height:44px;accent-color:var(--leaf)}
 .trade{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:15px}
 .trade dt{font-weight:700}.trade dd{margin:0;color:var(--mut)}
 .partners button{margin-top:auto;align-self:start}
+[hidden]{display:none!important}
+.ppfd{margin:0 0 4px;font-size:14px;color:var(--mut)}
+#inspect .zoom{margin-top:10px}
+#micro{background:#0f1d1c;color:#e9f1ea}
+#micro .lede{color:#b4c8bd}
+.mbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.mbar button{background:#1c302e;border-color:#2f4a46;color:#e9f1ea}
+.mbar button.on{background:#e9f1ea;border-color:#e9f1ea;color:#0f1d1c}
+.mbar .sp{flex:1}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:24px;margin-top:14px;align-items:start}
+@media(max-width:880px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+.mstage{position:relative}
+#mcv,#m3{display:block;width:100%;aspect-ratio:1000/600;border-radius:18px;background:#dfeee6;overflow:hidden}
+#m3{background:radial-gradient(circle,#24403c,#0b1615);touch-action:pan-y;cursor:grab}
+#m3 canvas{display:block}
+.m3c{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.m3c button{background:#1c302e;border-color:#2f4a46;color:#e9f1ea}
+.mhint{color:#b4c8bd;font-size:14px;margin:0}
+.mtext h3{font-size:24px;margin-bottom:4px}
+.mtext .sc{color:#8fd3c0;font-weight:700;margin:0 0 10px}
+.mtext p{margin:0 0 10px}
+.mtext ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.mtext li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;font-size:15.5px}
+.mtext li i{width:12px;height:12px;border-radius:50%;margin-top:6px}
+.mtext .live{margin-top:12px;padding:10px 12px;border-radius:10px;background:#1c302e;color:#cfe3d8;font-size:15px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;font-weight:700;text-decoration:none}
+.quizlink{background:var(--acc);color:#2b1a10}
+#quiz{background:#2b1a10;color:#f6ead9}
+#quiz .lede{color:#dcc7b0}
+.qz{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.45fr);gap:24px;margin-top:18px;align-items:start}
+@media(max-width:820px){.qz{grid-template-columns:minmax(0,1fr)}}
+.qcard{background:#3d2718;border-radius:14px;padding:clamp(16px,3vw,28px)}
+.qcard h3{font-size:clamp(21px,2.4vw,27px);margin:6px 0 16px;line-height:1.2}
+.qn{color:#dcc7b0;font-weight:600}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;border-radius:12px;background:#2b1a10;border-color:#5a3c28;color:#f6ead9;padding:10px 16px;line-height:1.35}
+.opts button.ok{background:#3f8f3a;border-color:#3f8f3a;color:#fff}
+.opts button.no{background:#8a2b2b;border-color:#8a2b2b;color:#fff}
+.opts button:disabled{cursor:default}
+#why{margin:16px 0 0;min-height:1.5em}
+.qact{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.qact button{background:#3d2718;border-color:#7a5638;color:#f6ead9}
+.qact button.go{background:var(--acc);border-color:var(--acc);color:#2b1a10}
+.score b{display:block;font:700 56px Outfit,sans-serif;line-height:1}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.steps i{width:22px;height:8px;border-radius:4px;background:#5a3c28}
+.steps i.ok{background:#3f8f3a}.steps i.no{background:#c0453f}.steps i.cur{background:#f6ead9}
+.score p{margin:0;color:#dcc7b0}
 h2.sec{font-size:clamp(26px,3vw,34px)}
 .lede{max-width:70ch;color:var(--mut);margin:8px 0 0}
 footer{color:var(--mut);font-size:14px}
@@ -78,9 +126,10 @@ footer{color:var(--mut);font-size:14px}
  <div class="wrap">
   <div>
    <h1>Root symbiosis lab</h1>
-   <p>A plant pays the soil in sugar. Fungi, bacteria and rhizobia pay back in water, nitrogen and phosphorus. Change the partners and the weather, then watch the trade.</p>
+   <p>A plant pays the soil in sugar. Fungi, bacteria and rhizobia pay back in water, nitrogen, phosphorus and potassium. Change the partners and the weather, then watch the trade.</p>
   </div>
   <div class="presets" id="presets"></div>
+  <a class="btn quizlink" href="#quiz">Quiz mode</a>
  </div>
 </header>
 
@@ -95,6 +144,7 @@ footer{color:var(--mut);font-size:14px}
     <button id="labels" class="on">Labels on</button>
     <button id="fertN">Add N fertiliser</button>
     <button id="fertP">Add P fertiliser</button>
+    <button id="fertK">Add K fertiliser</button>
     <span class="day" id="day">Day 0</span>
    </div>
    <div id="inspect"><h3>Tap anything in the scene</h3><p>Roots, fungal threads, nodules, bacteria, nutrient particles, leaves or the sun: each one tells you its role in the exchange.</p></div>
@@ -108,6 +158,7 @@ footer{color:var(--mut);font-size:14px}
    <div class="panel">
     <h2>Conditions</h2>
     <label class="sl">Sunlight<input type="range" id="sun" min="0" max="100" value="80"><output id="sunO"></output></label>
+    <p class="ppfd" id="ppfd"></p>
     <label class="sl">Rainfall<input type="range" id="rain" min="0" max="100" value="45"><output id="rainO"></output></label>
     <label class="sl">Organic matter<input type="range" id="om" min="0" max="100" value="65"><output id="omO"></output></label>
    </div>
@@ -125,7 +176,33 @@ footer{color:var(--mut);font-size:14px}
  </div>
 </main>
 
-<section class="band" style="padding-top:0">
+<section class="band" id="micro">
+ <div class="wrap">
+  <h2 class="sec">Under the microscope</h2>
+  <p class="lede">Zoom from the whole plant down to single cells, where the trading actually happens. The traffic follows the simulation above: switch a partner off there and its cells go quiet here.</p>
+  <div class="mbar"><button data-m="hair" class="on">Root hair</button><button data-m="arb">Fungal arbuscule</button><button data-m="nod">Rhizobia nodule</button><span class="sp"></span><button id="m3d">3D view</button></div>
+  <div class="mgrid">
+   <div class="mstage"><canvas id="mcv" aria-label="Animated microscope view"></canvas><div id="m3" hidden aria-label="Rotatable 3D model"></div>
+    <div class="m3c" id="m3c" hidden><button id="mzin" aria-label="Zoom in">Zoom +</button><button id="mzout" aria-label="Zoom out">Zoom −</button><button id="mrv">Reset view</button><p class="mhint">Drag to rotate, scroll to zoom.</p></div>
+    <p class="mhint" id="m3msg"></p></div>
+   <div class="mtext"><h3 id="mh"></h3><p class="sc" id="msc"></p><p id="mp"></p><ul id="mul"></ul><div class="live" id="mlive"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="quiz">
+ <div class="wrap">
+  <h2 class="sec">Quiz mode: nutrient cycling</h2>
+  <p class="lede">Twelve questions on how nutrients move between soil, microbes and plant. After each answer, play the scenario in the simulation and see the answer happen.</p>
+  <div class="qz">
+   <div class="qcard"><div class="qn" id="qn"></div><h3 id="qq"></h3><div class="opts" id="qo"></div><p id="why"></p>
+    <div class="qact"><button id="qdemo" hidden>Show me in the simulation</button><button id="qnext" class="go" hidden>Next question</button></div></div>
+   <div class="score"><b id="qs">0</b><p id="qsl">correct so far</p><div class="steps" id="qsteps"></div><p id="qbest"></p><div class="qact"><button id="qrestart">Restart quiz</button></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
  <div class="wrap">
   <h2 class="sec">Four partners, one economy</h2>
   <p class="lede">Up to a fifth of the sugar a plant makes leaves through its roots. It is not waste: it buys services a root cannot perform alone. When nutrients are cheap in the soil, the plant cuts the payments and its partners shrink.</p>
@@ -152,6 +229,7 @@ const INFO={
  om:['Organic matter','Dead leaves, roots and old microbes. Plants cannot use it directly: decomposers must break it down first (mineralisation) to release nitrate, ammonium and phosphate.'],
  N:['Nitrogen','Nitrate dissolves in water and moves freely, so roots can reach it, but rain also washes it below the roots (leaching). Plants need it for proteins and chlorophyll; without it older leaves turn yellow first.'],
  P:['Phosphorus','Phosphate binds tightly to soil particles and barely moves. A root can only reach what lies a millimetre or two away, which is why fungal threads matter so much. Shortage gives dark, purplish leaves.'],
+ K:['Potassium','Potassium ions cling loosely to clay and humus and are released slowly as minerals weather. Plants use potassium to open and close the pores on their leaves and to run enzymes. Without it, older leaves get brown, scorched edges and the plant loses water faster.'],
  W:['Water','Water carries nutrients to the root and keeps the leaves open for photosynthesis. Most of what the plant absorbs leaves again through its leaves (transpiration).'],
  S:['Sugar','Made in the leaves by photosynthesis and sent down the phloem. Part feeds root growth; part is paid out to fungi, rhizobia and bacteria.'],
  leaf:['Leaves','Leaves capture sunlight and turn carbon dioxide and water into sugar. Their colour shows the plant\'s nutrition: pale yellow lower leaves mean nitrogen shortage, purple tints mean phosphorus shortage, drooping means thirst.'],
@@ -199,12 +277,13 @@ const PEB=[];for(let k=0;k<70;k++)PEB.push({x:rnd()*W,y:G+20+rnd()*(H-G-20),rx:3
 const S={myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.65,speed:1,run:true,labels:innerWidth>640};
 let P,parts,lv,tick,routes,hist,hl,msgT;
 function reset(){
- P={bio:16,C:4,N:4,Ph:2,Wt:10,rd:.35};
+ P={bio:16,C:4,N:4,Ph:2,K:3,Wt:10,rd:.35};
  lv={myco:S.myco?.45:0,rhiz:S.rhiz?.4:0,bact:S.bact?.5:0};
  parts=[];tick=0;hist=[];hl=null;
- routes={Nsoil:0,Nfix:0,Proot:0,Pfun:0,Wroot:0,Wfun:0,Cpaid:0,leach:0};
+ routes={Nsoil:0,Nfix:0,Proot:0,Pfun:0,Kroot:0,Kfun:0,Wroot:0,Wfun:0,Cpaid:0,leach:0};
  for(let i=0;i<70;i++)addP('N',30+rnd()*940,G+10+rnd()*(H-G-30));
  for(let i=0;i<70;i++)addP('P',30+rnd()*940,G+10+(rnd()**1.4)*(H-G-40));
+ for(let i=0;i<70;i++)addP('K',30+rnd()*940,G+10+(rnd()**1.2)*(H-G-40));
  for(let i=0;i<90;i++)addP('W',30+rnd()*940,G+10+rnd()*(H-G-30));
  rebuild();
 }
@@ -233,16 +312,16 @@ function toPlant(p,path,src){p.s=1;p.path=path.concat([{x:CX,y:G-10},{x:CX,y:G-3
 const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 function suff(){
  const gp=.012*(1+P.bio/30);
- return{gp,n:cl(P.N/(gp*.6*160)),p:cl(P.Ph/(gp*.25*160)),w:cl(P.Wt/7)};
+ return{gp,n:cl(P.N/(gp*.6*160)),p:cl(P.Ph/(gp*.25*160)),k:cl(P.K/(gp*.4*160)),w:cl(P.Wt/7)};
 }
 function soilCount(t){let c=0;for(const p of parts)if(p.t==t&&!p.s)c++;return c}
-let soilN=0,soilP=0;
+let soilN=0,soilP=0,soilK=0;
 function step(){
  tick++;
  const f=suff(),leaf=.5+P.bio/18;
  // photosynthesis and transpiration
  const photo=.028*S.sun*leaf*f.w*(P.bio<100?1:.6);
- P.C+=photo;P.Wt=Math.max(0,P.Wt-(.012*leaf*S.sun+.002));
+ P.C+=photo;P.Wt=Math.max(0,P.Wt-(.012*leaf*S.sun*(1+(1-f.k)*.6)+.002));
  // pay partners
  const want={myco:S.myco?.012*lv.myco+.002:0,rhiz:S.rhiz?.016*lv.rhiz+.002:0,bact:S.bact?.006*(.3+P.rd)*(.3+lv.bact):0};
  const tot=want.myco+want.rhiz+want.bact;
@@ -254,24 +333,26 @@ function step(){
  lv.bact+=((S.bact?fr*(.4+S.om*.6):0)-lv.bact)*.004;
  if(rnd()<pay*14)sugar();
  // growth
- const g=Math.min(f.gp,P.C/2,P.N/.6,P.Ph/.25);
- if(g>0&&P.bio<100){P.bio+=g;P.C-=g*2;P.N-=g*.6;P.Ph-=g*.25}
+ const g=Math.min(f.gp,P.C/2,P.N/.6,P.Ph/.25,P.K/.4);
+ if(g>0&&P.bio<100){P.bio+=g;P.C-=g*2;P.N-=g*.6;P.Ph-=g*.25;P.K-=g*.4}
  P.C=Math.min(P.C,12);
  P.rd=cl(.12+P.bio/70,0,1);
  // inputs
  if(rnd()<S.rain*.55)addP('W',20+rnd()*960,G+3);
  const vb=visB.length;
- for(let i=0;i<vb;i++){if(rnd()<.0011*S.om){const b=visB[i];addP(rnd()<.72?'N':'P',b.x,b.y)}}
- if(rnd()<.006*S.om){const o=OM[Math.floor(rnd()*OM.length*S.om)];if(o)addP(rnd()<.7?'N':'P',o.x,o.y)}
+ for(let i=0;i<vb;i++){if(rnd()<.0011*S.om){const b=visB[i];{const v=rnd();addP(v<.6?'N':v<.88?'P':'K',b.x,b.y)}}}
+ if(rnd()<.006*S.om){const o=OM[Math.floor(rnd()*OM.length*S.om)];if(o){const v=rnd();addP(v<.6?'N':v<.88?'P':'K',o.x,o.y)}}
+ if(rnd()<(S.sandy?.0008:.004)){const q=PEB[Math.floor(rnd()*PEB.length)];addP('K',q.x,q.y)}
  for(const n of visNod){if(rnd()<.0009*lv.rhiz){const p={t:'N',x:nodes[n].x,y:nodes[n].y,s:0};parts.push(p);toPlant(p,chain(n),'fix')}}
- if(tick%15==0){rebuild();soilN=soilCount('N');soilP=soilCount('P')}
+ if(tick%15==0){rebuild();soilN=soilCount('N');soilP=soilCount('P');soilK=soilCount('K')}
  // particles
- const room={N:1-P.N/14,P:1-P.Ph/7,W:1-P.Wt/22};
+ const room={N:1-P.N/14,P:1-P.Ph/7,K:1-P.K/10,W:1-P.Wt/22};
  for(let k=parts.length-1;k>=0;k--){
   const p=parts[k];
   if(p.s==1){move(p,k);continue}
   if(p.s==2){p.y-=1.2;p.x+=Math.sin(p.y*.08)*.6;if(--p.life<=0)parts.splice(k,1);continue}
   if(p.t=='N'){p.x+=(rnd()-.5)*1.1;p.y+=(rnd()-.5)*1.1+.06+S.rain*.12}
+  else if(p.t=='K'){p.x+=(rnd()-.5)*.4;p.y+=(rnd()-.5)*.4+.015+S.rain*.05}
   else if(p.t=='W'){p.x+=(rnd()-.5)*.9;p.y+=(rnd()-.5)*.8+.22+S.rain*.2}
   else{p.x+=(rnd()-.5)*.12;p.y+=(rnd()-.5)*.12}
   p.x=cl(p.x,4,W-4);if(p.y<G+3)p.y=G+3;
@@ -287,17 +368,17 @@ function step(){
     if(o.k=='r'){
      const n=nodes[o.i],d=Math.hypot(n.x-p.x,n.y-p.y);
      const rad=o.tip?15:9;
-     const pr={N:.14,P:.035,W:.08}[p.t]*(o.tip?1:.5);
+     const pr={N:.14,P:.035,K:.07,W:.08}[p.t]*(o.tip?1:.5);
      if(d<rad&&rnd()<pr*r){toPlant(p,[{x:n.x,y:n.y}].concat(chain(o.i)),'root');done=true;break}
     }else{
      const q=o.h.pts[o.j],d=Math.hypot(q.x-p.x,q.y-p.y);
-     const pr={N:.012,P:.07,W:.03}[p.t];
+     const pr={N:.012,P:.07,K:.025,W:.03}[p.t];
      if(d<10&&rnd()<pr*r){const path=o.h.pts.slice(0,o.j+1).reverse().concat(chain(o.h.a));toPlant(p,path,'fun');done=true;break}
     }
    }
   }
  }
- if(tick%60==0){hist.push([P.bio,soilN,soilP]);if(hist.length>240)hist.shift()}
+ if(tick%60==0){hist.push([P.bio,soilN,soilP,soilK]);if(hist.length>240)hist.shift()}
 }
 function move(p,k){
  let v=p.t=='S'?2.2:3.2;
@@ -312,6 +393,7 @@ function move(p,k){
 }
 function deliver(p){
  if(p.t=='N'){P.N+=1;if(p.src=='fix')routes.Nfix++;else routes.Nsoil++}
+ else if(p.t=='K'){P.K+=1;if(p.src=='fun')routes.Kfun++;else routes.Kroot++}
  else if(p.t=='P'){P.Ph+=1;if(p.src=='fun')routes.Pfun++;else routes.Proot++}
  else{P.Wt+=1;if(p.src=='fun')routes.Wfun++;else routes.Wroot++}
 }
@@ -389,8 +471,9 @@ function draw(){
  // particles
  for(const p of parts){
   ctx.globalAlpha=p.s==2?Math.max(0,p.life/30):1;
-  const c={N:'#b57cff',P:'#ff8a1f',W:'#3fb6f2',S:'#ffd23f'}[p.t];ctx.fillStyle=c;
-  if(p.t=='N'){ctx.beginPath();ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x+4,p.y);ctx.lineTo(p.x,p.y+4);ctx.lineTo(p.x-4,p.y);ctx.fill()}
+  const c={N:'#b57cff',P:'#ff8a1f',K:'#ff4d6d',W:'#3fb6f2',S:'#ffd23f'}[p.t];ctx.fillStyle=c;
+  if(p.t=='K'){ctx.beginPath();ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x+4,p.y+3);ctx.lineTo(p.x-4,p.y+3);ctx.fill()}
+  else if(p.t=='N'){ctx.beginPath();ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x+4,p.y);ctx.lineTo(p.x,p.y+4);ctx.lineTo(p.x-4,p.y);ctx.fill()}
   else if(p.t=='W'){ctx.beginPath();ctx.arc(p.x,p.y+1,2.8,0,Math.PI);ctx.lineTo(p.x,p.y-4);ctx.fill()}
   else if(p.t=='S'){ctx.fillRect(p.x-2.6,p.y-2.6,5.2,5.2)}
   else{ctx.beginPath();ctx.arc(p.x,p.y,3.2,0,7);ctx.fill()}
@@ -410,7 +493,7 @@ function drawPlant(t){
  for(let i=0;i<nl;i++){
   const s=(i+1)/(nl+1)*.95,q=pt(s),side=i%2?1:-1;
   const age=1-i/nl,len=(16+P.bio*.45)*(.55+.45*Math.min(1,(nl-i)/3))*(1-s*.3);
-  // colour: N shortage yellows old leaves, P shortage purples, drought dulls
+  // colour: N shortage yellows old leaves, P shortage purples, K shortage scorches old leaf edges, drought dulls
   let h=110,l=36,sat=55;
   const nd=1-f.n;h-=nd*age*60;l+=nd*age*22;
   const pd=1-f.p;h+=pd*(1-age*.3)*150;l-=pd*6;
@@ -419,6 +502,7 @@ function drawPlant(t){
   const ang=side*(.55+droop*.9)+(side<0?Math.PI:0);
   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(side>0?(.35+droop*.9):(Math.PI-.35-droop*.9));
   ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(len*.5,-len*.38,len,0);ctx.quadraticCurveTo(len*.5,len*.38,0,0);ctx.fill();
+  const kd=(1-f.k)*age;if(kd>.15){ctx.strokeStyle=`rgba(120,70,25,${Math.min(1,kd*1.4)})`;ctx.lineWidth=1+kd*3.5;ctx.stroke()}
   ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(2,0);ctx.lineTo(len*.9,0);ctx.stroke();
   ctx.restore();
  }
@@ -475,16 +559,18 @@ cv.addEventListener('click',e=>{
 function show(k){
  const [h,p]=INFO[k];$('#inspect').innerHTML=`<h3></h3><p></p>`;
  $('#inspect h3').textContent=h;$('#inspect p').textContent=p;
+ const zm={root:'hair',hypha:'arb',nodule:'nod'}[k];
+ if(zm){const b=document.createElement('button');b.textContent='Zoom in under the microscope';b.className='zoom';b.onclick=()=>openMicro(zm);$('#inspect').append(b)}
  hl={k,until:performance.now()+2500};
 }
 
 // ---------- panel ----------
 const PARTNERS=[
- {k:'myco',name:'Mycorrhizal fungi',gives:'Phosphorus, water, reach',gets:'Sugar and fats',
+ {k:'myco',name:'Mycorrhizal fungi',gives:'Phosphorus, water, some potassium',gets:'Sugar and fats',
   txt:'Fungal threads one fiftieth the width of a root extend the root system many times over, reaching phosphate trapped beyond the depletion zone.',hk:'hypha'},
  {k:'rhiz',name:'Rhizobia',gives:'Nitrogen fixed from air',gets:'Sugar, a protected home',
   txt:'Inside legume nodules these bacteria fix atmospheric nitrogen. It is expensive for the plant, so nodules shrink when soil nitrate is plentiful.',hk:'nodule'},
- {k:'bact',name:'Soil bacteria',gives:'Nitrogen and phosphorus from decay',gets:'Root exudates',
+ {k:'bact',name:'Soil bacteria',gives:'Nitrogen, phosphorus, potassium from decay',gets:'Root exudates',
   txt:'Decomposers feeding on root exudates and organic matter release mineral nutrients. More organic matter means a bigger, busier microbial kitchen.',hk:'bact'},
  {k:null,name:'The root itself',gives:'Uptake, anchorage',gets:'Sugar for growth',
   txt:'Root tips and root hairs absorb water and mobile nitrate well, but empty the soil around them quickly for slow phosphate.',hk:'root'}
@@ -499,23 +585,29 @@ const PRESETS=[
  ['Sterile soil',{myco:false,rhiz:false,bact:false,sun:.8,rain:.45,om:.2}],
  ['Drought',{myco:true,rhiz:true,bact:true,sun:.95,rain:.03,om:.5}],
  ['Heavy fertiliser',{myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.4,fert:true}],
- ['Shade',{myco:true,rhiz:true,bact:true,sun:.2,rain:.45,om:.65}]
+ ['Shade',{myco:true,rhiz:true,bact:true,sun:.2,rain:.45,om:.65}],
+ ['Low potassium',{myco:true,rhiz:true,bact:true,sun:.8,rain:.7,om:.15,lowK:true}],
+ ['Downpour',{myco:true,rhiz:true,bact:true,sun:.7,rain:1,om:.65}]
 ];
 $('#presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
- const p=PRESETS[b.dataset.p][1];Object.assign(S,p);delete S.fert;reset();
- if(p.fert){fert('N',90);fert('P',60)}
+function preset(i){
+ const p=PRESETS[i][1];Object.assign(S,p);delete S.fert;delete S.lowK;S.sandy=!!p.lowK;reset();
+ if(p.fert){fert('N',90);fert('P',60);fert('K',50)}
+ if(p.lowK){parts=parts.filter(q=>q.t!='K'||rnd()<.12);P.K=.6}
  syncUI();
-});
+}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>preset(+b.dataset.p));
 function fert(t,n){for(let i=0;i<n;i++)addP(t,30+rnd()*940,G+4+rnd()*40)}
 $('#fertN').onclick=()=>fert('N',40);
 $('#fertP').onclick=()=>fert('P',30);
+$('#fertK').onclick=()=>fert('K',30);
 ['sun','rain','om'].forEach(k=>$('#'+k).oninput=e=>{S[k]=e.target.value/100;syncUI()});
 $('#play').onclick=()=>{S.run=!S.run;syncUI()};
 $('#speed').onclick=()=>{S.speed=S.speed==1?3:S.speed==3?6:1;syncUI()};
 $('#reset').onclick=()=>{reset();syncUI()};
 $('#labels').onclick=()=>{S.labels=!S.labels;syncUI()};
 function syncUI(){
+ {const v=Math.round(S.sun*2000/10)*10;$('#ppfd').textContent=`Light about ${v.toLocaleString()} µmol photons/m²/s. Full sun is about 2,000; a crop just breaks even near 20–50.`}
  ['sun','rain','om'].forEach(k=>{$('#'+k).value=Math.round(S[k]*100);$('#'+k+'O').textContent=Math.round(S[k]*100)+'%'});
  PARTNERS.filter(p=>p.k).forEach(p=>{const b=$('#t-'+p.k);b.classList.toggle('on',S[p.k]);b.setAttribute('aria-pressed',S[p.k]);b.querySelector('small').textContent=S[p.k]?'On':'Off'});
  $('#play').textContent=S.run?'Pause':'Play';$('#play').classList.toggle('on',S.run);
@@ -527,19 +619,22 @@ function panel(){
  const f=suff();
  $('#day').textContent='Day '+Math.floor(tick/60);
  $('#bio').textContent=Math.round(P.bio);
- const lim=[['light',S.sun],['water',f.w],['nitrogen',f.n],['phosphorus',f.p]].sort((a,b)=>a[1]-b[1])[0];
+ const lim=[['light',S.sun],['water',f.w],['nitrogen',f.n],['phosphorus',f.p],['potassium',f.k]].sort((a,b)=>a[1]-b[1])[0];
  $('#limit').textContent=P.bio>=99.5?'nothing: fully grown':lim[0];
  $('#stores').innerHTML=
   row('var(--cW)','Water',f.w,1,Math.round(f.w*100)+'%')+
   row('var(--cN)','Nitrogen',f.n,1,Math.round(f.n*100)+'%')+
   row('var(--cP)','Phosphorus',f.p,1,Math.round(f.p*100)+'%')+
+  row('var(--cK)','Potassium',f.k,1,Math.round(f.k*100)+'%')+
   row('var(--cS)','Sugar',P.C,12,Math.round(P.C/12*100)+'%');
- const tot=Math.max(1,routes.Nsoil+routes.Nfix,routes.Proot+routes.Pfun,routes.Wroot+routes.Wfun);
+ const tot=Math.max(1,routes.Nsoil+routes.Nfix,routes.Proot+routes.Pfun,routes.Kroot+routes.Kfun,routes.Wroot+routes.Wfun);
  $('#routes').innerHTML=
   row('var(--cN)','N via roots',routes.Nsoil,tot,routes.Nsoil)+
   row('var(--cN)','N from rhizobia',routes.Nfix,tot,routes.Nfix)+
   row('var(--cP)','P via roots',routes.Proot,tot,routes.Proot)+
   row('var(--cP)','P via fungi',routes.Pfun,tot,routes.Pfun)+
+  row('var(--cK)','K via roots',routes.Kroot,tot,routes.Kroot)+
+  row('var(--cK)','K via fungi',routes.Kfun,tot,routes.Kfun)+
   row('var(--cW)','Water via roots',routes.Wroot,tot,routes.Wroot)+
   row('var(--cW)','Water via fungi',routes.Wfun,tot,routes.Wfun)+
   row('#c9a27e','N washed away',routes.leach,tot,routes.leach);
@@ -551,6 +646,7 @@ function panel(){
  else if(soilP>90&&S.myco&&lv.myco<.5)m='Phosphorus is easy to get, so the plant cuts back on its fungal partner.';
  else if(!S.myco&&!S.bact&&!S.rhiz)m='Sterile soil: the root works alone. Watch phosphorus run out around the roots while plenty sits just out of reach.';
  else if(lim[0]=='phosphorus')m='Phosphorus is the bottleneck. It hardly moves in soil, so only what touches a root or a hypha counts.';
+ else if(lim[0]=='potassium')m='Potassium is short. Older leaves scorch brown at the edges and the plant leaks water through pores it cannot close properly.';
  else if(lim[0]=='nitrogen')m='Nitrogen is short. Lower leaves turn yellow as the plant moves nitrogen to new growth.';
  else m=`Partners are fed ${Math.round(routes.Cpaid/Math.max(1,routes.Cpaid+P.bio*2)*100)}% of the sugar made so far, and they keep the nutrients coming.`;
  if(m!==msgT){$('#msg').textContent=m;msgT=m}
@@ -563,11 +659,385 @@ function trend(){
  const cs=getComputedStyle(document.body);
  x.font='13px "Nunito Sans",sans-serif';x.fillStyle=cs.color;
  if(hist.length<2){x.fillText('Trend appears after a few days',4,h/2);return}
- const lines=[[0,100,'#3f8f3a','Plant size'],[1,160,'#b57cff','Soil N'],[2,160,'#ff8a1f','Soil P']];
+ const lines=[[0,100,'#3f8f3a','Plant size'],[1,160,'#b57cff','Soil N'],[2,160,'#ff8a1f','Soil P'],[3,160,'#ff4d6d','Soil K']];
  const n=Math.max(60,hist.length);
- lines.forEach(([k,mx,col,name])=>{x.strokeStyle=col;x.lineWidth=2;x.beginPath();hist.forEach((v,i)=>{const px=i/(n-1)*(w-80),py=h-6-cl(v[k]/mx)*(h-14);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
-  const v=hist[hist.length-1][k];x.fillStyle=col;x.fillText(name,(hist.length-1)/(n-1)*(w-80)+6,h-6-cl(v/mx)*(h-14)+4)});
+ const ly=lines.map(([k,mx])=>h-6-cl(hist[hist.length-1][k]/mx)*(h-14)+4),ord=ly.map((_,i)=>i).sort((a,b)=>ly[a]-ly[b]);
+ for(let i=1;i<ord.length;i++)ly[ord[i]]=Math.max(ly[ord[i]],ly[ord[i-1]]+14);
+ lines.forEach(([k,mx,col,name],li)=>{x.strokeStyle=col;x.lineWidth=2;x.beginPath();hist.forEach((v,i)=>{const px=i/(n-1)*(w-80),py=h-6-cl(v[k]/mx)*(h-14);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+  const v=hist[hist.length-1][k];x.fillStyle=col;x.fillText(name,(hist.length-1)/(n-1)*(w-80)+6,Math.min(h-2,ly[li]))});
 }
+
+// ---------- quiz ----------
+const QZ=[
+ {q:'Which nutrient barely moves through soil, so a root can only reach what lies a millimetre or two away?',o:['Nitrate','Phosphate','Potassium','Water'],a:1,
+  w:'Phosphate binds tightly to soil particles. Roots empty a thin zone around themselves and must grow, or borrow fungal threads, to reach more.',d:1},
+ {q:'What does the plant pay its soil partners with?',o:['Nitrogen','Water','Sugar made by photosynthesis','Potassium'],a:2,
+  w:'Carbon is the plant\'s currency. Up to a fifth of its sugar leaves through the roots to fungi, rhizobia and bacteria.',d:0},
+ {q:'Rhizobia in root nodules turn which gas into ammonium the plant can use?',o:['Carbon dioxide','Oxygen','Nitrogen gas (N₂)','Methane'],a:2,
+  w:'Air is almost four fifths nitrogen gas, but plants cannot use it. Rhizobia break its triple bond with the enzyme nitrogenase, at a high sugar cost.',d:0},
+ {q:'A farmer spreads a lot of nitrogen fertiliser on a bean field. What happens to the nodules?',o:['They grow bigger','The plant forms fewer of them','Nothing changes','They start fixing phosphorus'],a:1,
+  w:'Fixing nitrogen is expensive. When nitrate is free in the soil, the plant stops paying for nodules.',d:3},
+ {q:'Heavy rain falls on bare soil. Which nutrient is lost below the roots fastest?',o:['Phosphate','Nitrate','Potassium','Organic matter'],a:1,
+  w:'Nitrate carries a negative charge, like most soil particles, so nothing holds it and water carries it down. Watch the "N washed away" bar climb.',d:6},
+ {q:'Why can\'t a plant use the nitrogen in fallen leaves straight away?',o:['It is in organic form; microbes must mineralise it first','Leaves contain no nitrogen','Roots cannot touch leaves','Only fungi can use it'],a:0,
+  w:'Decomposers break proteins and other organic compounds down to ammonium, nitrate and phosphate ions, which roots absorb. That is mineralisation.',d:1},
+ {q:'Lower, older leaves turn pale yellow while new leaves stay green. Which shortage is likely?',o:['Phosphorus','Water','Nitrogen','Light'],a:2,
+  w:'Nitrogen is mobile inside the plant, so it is moved from old leaves to new growth, and old leaves yellow first.',d:1},
+ {q:'Older leaves get brown, scorched edges. Which nutrient is short?',o:['Potassium','Nitrogen','Sugar','Phosphorus'],a:0,
+  w:'Potassium shortage scorches leaf margins, starting on older leaves, because the plant moves its scarce potassium to young tissue.',d:5},
+ {q:'What is potassium\'s main job in the plant?',o:['Building chlorophyll','Opening and closing leaf pores and running enzymes','Fixing nitrogen','Making roots grow down'],a:1,
+  w:'Guard cells pump potassium in and out to open and close stomata. Short of potassium, the plant controls its water poorly.',d:5},
+ {q:'Where does most of the plant-available potassium in soil come from?',o:['Nitrogen fixation','Rain','Weathering minerals and clay surfaces','Sunlight'],a:2,
+  w:'Potassium sits in minerals such as feldspar and mica, and loosely on clay and humus. It is released slowly and held moderately well, between nitrate and phosphate in mobility.',d:5},
+ {q:'A plant grows in deep shade. What happens to its mycorrhizal fungus?',o:['It grows faster','It shrinks, because the plant has less sugar to pay it','It starts photosynthesising','Nothing changes'],a:1,
+  w:'Less light means less sugar. The plant cuts its payments and the fungal network shrinks.',d:4},
+ {q:'In a drought, how do mycorrhizal fungi help most?',o:['They make rain','Their fine threads reach water in pores too small for roots','They close the leaf pores','They fix water from the air'],a:1,
+  w:'Hyphae are a few thousandths of a millimetre wide and explore far more soil per gram than roots, including water held in tiny pores.',d:2}
+];
+let qi=0,qorder=[],qres=[];
+function qstart(){qorder=QZ.map((_,i)=>i).sort(()=>Math.random()-.5);qi=0;qres=[];qrender()}
+function qrender(){
+ const done=qi>=qorder.length;
+ $('#qsteps').innerHTML=qorder.map((_,i)=>`<i class="${qres[i]===true?'ok':qres[i]===false?'no':i==qi?'cur':''}"></i>`).join('');
+ $('#qs').textContent=qres.filter(Boolean).length;
+ $('#qsl').textContent=done?`out of ${qorder.length}`:'correct so far';
+ let best=0;try{best=+localStorage.getItem('rsl-best')||0}catch(e){}
+ $('#qbest').textContent=best?`Best score: ${best} of ${QZ.length}`:'';
+ $('#why').textContent='';$('#qdemo').hidden=true;$('#qnext').hidden=true;
+ if(done){
+  const n=qres.filter(Boolean).length;
+  try{if(n>best)localStorage.setItem('rsl-best',n)}catch(e){}
+  $('#qn').textContent='Quiz complete';
+  $('#qq').textContent=n==QZ.length?'A perfect score. You know your soil economy.':n>=8?'Strong work. Replay any scenario above to revisit the ones you missed.':'Try the presets above, then take the quiz again.';
+  $('#qo').innerHTML='';return;
+ }
+ const Q=QZ[qorder[qi]];
+ $('#qn').textContent=`Question ${qi+1} of ${qorder.length}`;
+ $('#qq').textContent=Q.q;
+ $('#qo').innerHTML=Q.o.map((o,i)=>`<button data-o="${i}"></button>`).join('');
+ $('#qo').querySelectorAll('button').forEach((b,i)=>{b.textContent=Q.o[i];b.onclick=()=>qanswer(i)});
+}
+function qanswer(i){
+ const Q=QZ[qorder[qi]],ok=i==Q.a;qres[qi]=ok;
+ $('#qo').querySelectorAll('button').forEach((b,j)=>{b.disabled=true;if(j==Q.a)b.classList.add('ok');else if(j==i)b.classList.add('no')});
+ $('#why').textContent=(ok?'Correct. ':'Not quite. ')+Q.w;
+ $('#qdemo').hidden=false;$('#qdemo').textContent='Show me: '+PRESETS[Q.d][0];
+ $('#qnext').hidden=false;$('#qnext').textContent=qi==qorder.length-1?'See my score':'Next question';
+ $('#qs').textContent=qres.filter(Boolean).length;
+ $('#qsteps').children[qi].className=ok?'ok':'no';
+ $('#qnext').focus({preventScroll:true});
+}
+$('#qnext').onclick=()=>{qi++;qrender();($('#qo button')||$('#qrestart')).focus({preventScroll:true})};
+$('#qrestart').onclick=qstart;
+$('#qdemo').onclick=()=>{const Q=QZ[qorder[qi]];preset(Q.d);if(!S.run){S.run=true;syncUI()}S.speed=3;syncUI();cv.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})};
+qstart();
+
+// ---------- microscope ----------
+const mcv=$('#mcv'),mx=mcv.getContext('2d'),MW=1000,MH=600;
+let mScene='hair',m3on=false,mVis=false,mp=[];
+const avail=t=>cl((t=='N'?soilN:t=='P'?soilP:soilK)/70,.15,1.6);
+const COL={N:'#b57cff',P:'#ff8a1f',K:'#ff4d6d',H:'#fff3a0',S:'#ffd23f',N2:'#5fa8ff',O:'#ff6b6b'};
+const MTX={
+ hair:{h:'Root hair: ions crossing a membrane',sc:'One cell, about 0.01 mm wide',
+  p:'A root hair is a single cell pushed out from the root surface. Nutrients enter as dissolved ions, and the cell spends energy to pull them in, often against the concentration gradient.',
+  li:[['H','Proton pumps burn ATP to push H⁺ out, charging the membrane like a battery.'],['K','K⁺ flows in through channels, drawn by the negative charge inside.'],['N','Nitrate rides in together with H⁺ through symporters.'],['P','Phosphate uses symporters too, but only once it reaches the hair: it barely moves in soil.']]},
+ arb:{h:'Arbuscule: a fungus inside a root cell',sc:'One cortex cell, about 0.05 mm across',
+  p:'The fungal thread pushes through the cell wall and branches into a tiny tree, the arbuscule. It never breaks the plant\'s membrane, which wraps every branch and makes a huge surface for trade. Each arbuscule lives about a week, then the plant digests it and a new one forms.',
+  li:[['P','Phosphate gathered far out in the soil is released to the plant across the wrapped membrane.'],['S','Sugar and fatty acids flow the other way: the fungus cannot make its own fats.'],['K','Some potassium and water also come in through the fungus.']]},
+ nod:{h:'Nodule: a nitrogen factory',sc:'Whole nodule, 2 to 3 mm across',
+  p:'The pink centre is packed with infected cells, each holding thousands of rhizobia changed into bacteroids. Leghaemoglobin, a plant protein related to our haemoglobin, makes it pink: it holds oxygen at a low level, because nitrogenase is destroyed by oxygen.',
+  li:[['N2','Nitrogen gas diffuses in from the soil air.'],['N','Bacteroids turn it into ammonium, which the vascular bundles carry to the plant.'],['S','The plant pays with sugar, delivered as malate.'],['O','An oxygen barrier in the outer layer keeps most oxygen out.']]}
+};
+function mtext(){
+ const d=MTX[mScene];$('#mh').textContent=d.h;$('#msc').textContent=d.sc;$('#mp').textContent=d.p;
+ $('#mul').innerHTML=d.li.map(([c])=>`<li><i style="background:${COL[c]}"></i><span></span></li>`).join('');
+ $('#mul').querySelectorAll('span').forEach((e,i)=>e.textContent=d.li[i][1]);
+ document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==mScene));
+ mlive();
+}
+function mlive(){
+ let t;
+ if(mScene=='hair')t=`In the simulation now: ${soilN} nitrate, ${soilP} phosphate and ${soilK} potassium parcels in the soil set how busy these transporters are.`;
+ else if(mScene=='arb')t=S.myco?`In the simulation now: the fungus is at ${Math.round(lv.myco*100)}% strength.`:'Mycorrhizal fungi are switched off in the simulation, so the arbuscule has collapsed.';
+ else t=S.rhiz?`In the simulation now: nodules are at ${Math.round(lv.rhiz*100)}% strength.`+(soilN>90?' Soil nitrate is high, so the plant is cutting back on them.':''):'Rhizobia are switched off in the simulation, so the nodule is idle.';
+ $('#mlive').textContent=t;
+}
+function openMicro(k){mScene=k;mp=[];mtext();if(m3on&&window.THREE)build3();$('#micro').scrollIntoView({behavior:reduce?'auto':'smooth'})}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mScene=b.dataset.m;mp=[];mtext();if(m3on&&window.THREE)build3()});
+const mio=new IntersectionObserver(e=>{mVis=e[0].isIntersecting});mio.observe($('#micro'));
+function mresize(){const w=mcv.clientWidth,dpr=devicePixelRatio||1;mcv.width=Math.round(w*dpr);mcv.height=Math.round(w*MH/MW*dpr)}
+const mro=new ResizeObserver(mresize);mro.observe(mcv);
+
+// path following shared by 2D scenes
+function follow(p,v){
+ while(v>0&&p.j<p.path.length){const q=p.path[p.j],dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d<=v){p.x=q.x;p.y=q.y;p.j++;v-=d}else{p.x+=dx/d*v;p.y+=dy/d*v;v=0}}
+ return p.j>=p.path.length;
+}
+function mshape(p){
+ const c=COL[p.t];mx.fillStyle=c;const x=p.x,y=p.y;mx.beginPath();
+ if(p.t=='N'){mx.moveTo(x,y-7);mx.lineTo(x+7,y);mx.lineTo(x,y+7);mx.lineTo(x-7,y)}
+ else if(p.t=='K'){mx.moveTo(x,y-7);mx.lineTo(x+7,y+5);mx.lineTo(x-7,y+5)}
+ else if(p.t=='S'){mx.rect(x-5,y-5,10,10)}
+ else if(p.t=='N2'){mx.arc(x-4,y,5,0,7);mx.arc(x+4,y,5,0,7)}
+ else mx.arc(x,y,p.t=='H'?3.5:p.t=='O'?4:6,0,7);
+ mx.fill();
+ if(p.t=='H'){mx.strokeStyle='#a08a20';mx.lineWidth=1;mx.stroke()}
+}
+function mlabel(x,y,txt,ax,ay){
+ const fs=Math.max(15,13*MW/mcv.clientWidth);mx.font=`600 ${fs}px "Nunito Sans",sans-serif`;
+ const w=mx.measureText(txt).width+fs*.8,hh=fs*1.5;x=cl(x,30,MW-w-30);y=cl(y,20,MH-hh-20);
+ mx.strokeStyle='rgba(20,30,28,.6)';mx.lineWidth=1.5;mx.beginPath();mx.moveTo(ax,ay);mx.lineTo(x+w/2,y+hh/2);mx.stroke();
+ mx.fillStyle='rgba(15,29,28,.85)';mx.beginPath();mx.roundRect(x,y,w,hh,6);mx.fill();
+ mx.fillStyle='#fff';mx.fillText(txt,x+fs*.4,y+fs*1.08);
+}
+const showLabels=()=>mcv.clientWidth>=520;
+
+// ----- 2D root hair -----
+const HA=300,HR=52;
+const TRS=[];[110,230,350,470,590,710].forEach((x,i)=>{TRS.push({x,y:HA-HR,s:-1,t:['H','K','N','P','H','K'][i]});TRS.push({x:x+60,y:HA+HR,s:1,t:['P','N','H','K','N','P'][i]})});
+const ACC={K:['K'],N:['N','H'],P:['P','H'],H:[]};
+const BLOB=[[150,95,80,42],[480,525,95,45],[820,105,85,48],[250,545,65,35],[880,500,75,42],[620,70,60,30]];
+const CLAYK=BLOB.flatMap(([x,y,rx,ry],i)=>[0,1,2,3,4].map(k=>{const a=k*1.25+i;return{x:x+Math.cos(a)*rx,y:y+Math.sin(a)*ry}}));
+function hairStep(){
+ for(const t of ['N','P','K'])if(rnd()<.045*avail(t)){
+  let x,y;do{x=rnd()*MW;y=rnd()*MH}while(Math.abs(y-HA)<HR+30&&x<860);
+  mp.push({t,x,y,s:0,age:0});
+ }
+ if(rnd()<.02*avail('K')){const c=CLAYK[Math.floor(rnd()*CLAYK.length)];mp.push({t:'K',x:c.x,y:c.y,s:0,age:0})}
+ for(const tr of TRS)if(tr.t=='H'&&rnd()<.025)mp.push({t:'H',x:tr.x,y:HA+tr.s*(HR-14),s:2,j:0,path:[{x:tr.x,y:tr.y+tr.s*20},{x:tr.x+(rnd()-.5)*80,y:tr.y+tr.s*(60+rnd()*60)}]});
+ for(let k=mp.length-1;k>=0;k--){
+  const p=mp[k];
+  if(p.s==1){if(follow(p,3))mp.splice(k,1);continue}
+  if(p.s==2){if(follow(p,2)){p.s=0;p.age=0}continue}
+  p.age++;p.x+=(rnd()-.5)*2.4;p.y+=(rnd()-.5)*2.4;
+  if(p.age>1400||p.x<-10||p.x>MW+10||p.y<-10||p.y>MH+10){mp.splice(k,1);continue}
+  if(Math.abs(p.y-HA)<HR+12&&p.x<850)p.y+=p.y<HA?-2:2;
+  let best=null,bd=150;
+  for(const tr of TRS){if(!ACC[tr.t].includes(p.t))continue;const d=Math.hypot(tr.x-p.x,tr.y+tr.s*16-p.y);if(d<bd){bd=d;best=tr}}
+  if(best){const mxp=best.x,myp=best.y+best.s*16;p.x+=(mxp-p.x)/bd*.7;p.y+=(myp-p.y)/bd*.7;
+   if(bd<10){p.s=1;p.j=0;p.path=[{x:best.x,y:best.y+best.s*16},{x:best.x,y:HA+best.s*(HR-16)},{x:best.x-60,y:HA+best.s*(8+rnd()*24)},{x:-30,y:HA+(rnd()-.5)*50}]}}
+ }
+}
+function hairDraw(){
+ mx.fillStyle='#d7ebe6';mx.fillRect(0,0,MW,MH);
+ BLOB.forEach(([x,y,rx,ry])=>{mx.fillStyle='rgba(120,190,220,.35)';mx.beginPath();mx.ellipse(x,y,rx+14,ry+12,0,0,7);mx.fill();
+  mx.fillStyle='#8a6a48';mx.beginPath();mx.ellipse(x,y,rx,ry,0,0,7);mx.fill();mx.fillStyle='#a3825d';mx.beginPath();mx.ellipse(x-rx*.2,y-ry*.25,rx*.6,ry*.45,0,0,7);mx.fill()});
+ CLAYK.forEach(c=>mshape({t:'K',x:c.x,y:c.y}));
+ const tube=(r,fill,stroke,lw)=>{mx.beginPath();mx.moveTo(-20,HA-r);mx.lineTo(840,HA-r);mx.arc(840,HA,r,-Math.PI/2,Math.PI/2);mx.lineTo(-20,HA+r);mx.closePath();mx.fillStyle=fill;mx.fill();mx.strokeStyle=stroke;mx.lineWidth=lw;mx.stroke()};
+ tube(HR+12,'#f1efd6','#bdb17f',3);tube(HR,'#e4f1cc','#4f9a36',3);
+ mx.fillStyle='#f6fbf1';mx.beginPath();mx.roundRect(0,HA-24,700,48,24);mx.fill();
+ mx.fillStyle='#c9b4dc';mx.beginPath();mx.arc(790,HA,24,0,7);mx.fill();mx.fillStyle='#9b7fb8';mx.beginPath();mx.arc(794,HA-4,7,0,7);mx.fill();
+ for(const tr of TRS){mx.fillStyle=COL[tr.t=='H'?'S':tr.t];mx.strokeStyle='rgba(0,0,0,.35)';mx.lineWidth=1.5;mx.beginPath();mx.roundRect(tr.x-10,tr.y-17,20,34,5);mx.fill();mx.stroke();
+  mx.fillStyle='rgba(0,0,0,.25)';mx.fillRect(tr.x-2,tr.y-15,4,30)}
+ mp.forEach(mshape);
+ if(showLabels()){
+  const T0=TRS;mlabel(40,175,'Proton pump pushes H⁺ out',T0[0].x,T0[0].y-17);
+  mlabel(250,205,'K⁺ channel',T0[2].x,T0[2].y-17);
+  mlabel(380,160,'Nitrate + H⁺ symporter',T0[4].x,T0[4].y-17);
+  mlabel(600,205,'Phosphate + H⁺ symporter',T0[6].x,T0[6].y-17);
+  mlabel(560,430,'Cell membrane',520,HA+HR);mlabel(150,430,'Cell wall',120,HA+HR+12);
+  mlabel(300,HA-14,'Vacuole',300,HA);mlabel(860,240,'Nucleus',790,HA-24);
+  mlabel(30,30,'Soil grain: clay holds K⁺',150,60);mlabel(660,555,'Water film',590,520);
+ }
+}
+
+// ----- 2D arbuscule -----
+const CB={x:230,y:70,w:660,h:460};
+const AB=[{x:-20,y:300,p:-1,d:0},{x:150,y:300,p:0,d:0},{x:CB.x+8,y:300,p:1,d:0},{x:330,y:300,p:2,d:0}];
+(function abr(pi,ang,len,d){if(d>6)return;const n=AB[pi];const x=cl(n.x+Math.cos(ang)*len,CB.x+26,CB.x+CB.w-26),y=cl(n.y+Math.sin(ang)*len,CB.y+26,CB.y+CB.h-26);AB.push({x,y,p:pi,d});const i=AB.length-1;const sp=(d==1?1.05:.5)+rnd()*.25;abr(i,ang-sp,len*.74,d+1);abr(i,ang+sp,len*.74,d+1)})(3,0,125,1);
+const ABK=AB.map(()=>0);AB.forEach(n=>{if(n.p>=0)ABK[n.p]++});
+const ABT=AB.map((n,i)=>i).filter(i=>!ABK[i]);
+function abChain(i){const a=[];while(i>=0){a.push({x:AB[i].x,y:AB[i].y});i=AB[i].p}return a.reverse()}
+function arbStep(){
+ const k=S.myco?lv.myco:0;
+ if(rnd()<.1*k){const tp=ABT[Math.floor(rnd()*ABT.length)];mp.push({t:'P',x:-20,y:300,j:0,path:abChain(tp).concat([{x:AB[tp].x+(rnd()-.5)*30,y:AB[tp].y+(rnd()-.5)*30},{x:MW+20,y:120+rnd()*360}])})}
+ if(rnd()<.03*k){const tp=ABT[Math.floor(rnd()*ABT.length)];mp.push({t:'K',x:-20,y:300,j:0,path:abChain(tp).concat([{x:MW+20,y:120+rnd()*360}])})}
+ if(rnd()<.08*k){const tp=ABT[Math.floor(rnd()*ABT.length)],y=120+rnd()*360;mp.push({t:'S',x:MW+20,y,j:0,path:[{x:AB[tp].x+(rnd()-.5)*24,y:AB[tp].y+(rnd()-.5)*24}].concat(abChain(tp).reverse())})}
+ for(let i=mp.length-1;i>=0;i--)if(follow(mp[i],2.6))mp.splice(i,1);
+}
+function arbDraw(){
+ mx.fillStyle='#c9b98c';mx.fillRect(0,0,MW,MH);
+ const cellR=(x,y,w,h)=>{mx.fillStyle='#e7f0d6';mx.beginPath();mx.roundRect(x,y,w,h,40);mx.fill()};
+ cellR(-40,20,230,262);cellR(-40,318,230,262);cellR(CB.x+CB.w+18,20,200,560);
+ mx.fillStyle='#eef5df';mx.beginPath();mx.roundRect(CB.x,CB.y,CB.w,CB.h,50);mx.fill();
+ mx.strokeStyle='#b3a173';mx.lineWidth=10;mx.stroke();
+ mx.fillStyle='#d3c3e2';mx.beginPath();mx.arc(800,150,42,0,7);mx.fill();mx.fillStyle='#a58cc0';mx.beginPath();mx.arc(808,144,12,0,7);mx.fill();
+ const k=S.myco?lv.myco:0;mx.globalAlpha=.2+.8*Math.min(1,k*1.4);
+ mx.lineCap='round';
+ for(const pass of [0,1])AB.forEach((n,i)=>{if(n.p<0)return;const q=AB[n.p],w=Math.max(2,11-n.d*1.4);
+  if(pass==0){if(i<3)return;mx.strokeStyle='#5aa04a';mx.lineWidth=w+5}else{mx.strokeStyle='#fbf3dc';mx.lineWidth=w}
+  mx.beginPath();mx.moveTo(q.x,q.y);mx.lineTo(n.x,n.y);mx.stroke()});
+ mx.globalAlpha=1;
+ mp.forEach(mshape);
+ if(showLabels()){
+  mlabel(20,330,'Fungal hypha from the soil',90,300);mlabel(250,30,'Plant cell wall',CB.x+60,CB.y);
+  mlabel(470,555,'Arbuscule: fungal tree in the cell',AB[ABT[5]].x,AB[ABT[5]].y);
+  mlabel(560,30,'Plant membrane wraps every branch',AB[ABT[ABT.length-3]].x,AB[ABT[ABT.length-3]].y);
+  mlabel(860,210,'Nucleus',800,190);
+ }
+}
+
+// ----- 2D nodule -----
+const NCx=600,NCy=300,NR=255;
+const VBs=[0,1,2,3,4,5].map(i=>{const a=-Math.PI*.75+i*Math.PI*1.5/5;return{a,x:NCx+Math.cos(a)*228,y:NCy+Math.sin(a)*228}});
+const NCELLS=[];for(let y=NCy-190;y<=NCy+190;y+=44)for(let x=NCx-200+((y-NCy)/44%2?22:0);x<=NCx+200;x+=46){if(Math.hypot(x-NCx,y-NCy)<180){const inf=rnd()<.75;NCELLS.push({x,y,inf,rods:inf?[...Array(11)].map(()=>({x:(rnd()-.5)*26,y:(rnd()-.5)*26,a:rnd()*3})):[]})}}
+const INF=NCELLS.filter(c=>c.inf);
+function toRoot(vb){const pts=[];let a=vb.a;const end=a<0?-Math.PI:Math.PI;for(let s=0;s<=12;s++){const aa=a+(end-a)*s/12;pts.push({x:NCx+Math.cos(aa)*228,y:NCy+Math.sin(aa)*228})}return pts.concat([{x:300,y:NCy},{x:-30,y:NCy}])}
+function nodStep(){
+ const k=S.rhiz?lv.rhiz:0;
+ if(rnd()<.1*k){const a=rnd()*6.28,c=INF[Math.floor(rnd()*INF.length)];mp.push({t:'N2',x:NCx+Math.cos(a)*420,y:NCy+Math.sin(a)*420,j:0,path:[{x:NCx+Math.cos(a)*205,y:NCy+Math.sin(a)*205},{x:c.x,y:c.y}],c})}
+ if(rnd()<.04*k){const vb=VBs[Math.floor(rnd()*VBs.length)],c=INF[Math.floor(rnd()*INF.length)];mp.push({t:'S',x:-30,y:NCy,j:0,path:toRoot(vb).reverse().concat([{x:c.x,y:c.y}])})}
+ if(rnd()<.04){const a=rnd()*6.28;mp.push({t:'O',x:NCx+Math.cos(a)*420,y:NCy+Math.sin(a)*420,j:0,path:[{x:NCx+Math.cos(a)*(208+rnd()*20),y:NCy+Math.sin(a)*(208+rnd()*20)}]})}
+ for(let i=mp.length-1;i>=0;i--){const p=mp[i];if(follow(p,p.t=='S'?2.4:2)){mp.splice(i,1);
+  if(p.t=='N2'){let vb=VBs[0],bd=1e9;VBs.forEach(v=>{const d=Math.hypot(v.x-p.x,v.y-p.y);if(d<bd){bd=d;vb=v}});
+   for(const o of [-6,6])mp.push({t:'N',x:p.x+o,y:p.y,j:0,path:[{x:vb.x,y:vb.y}].concat(toRoot(vb))});p.c.f=20}}}
+}
+function nodDraw(){
+ mx.fillStyle='#e6dcc6';mx.fillRect(0,0,MW,MH);
+ mx.fillStyle='#d1bf98';mx.fillRect(-10,NCy-80,400,160);mx.strokeStyle='#5a9a46';mx.lineWidth=10;mx.beginPath();mx.moveTo(-10,NCy);mx.lineTo(360,NCy);mx.stroke();
+ mx.fillStyle='#b9826c';mx.beginPath();mx.arc(NCx,NCy,NR,0,7);mx.fill();mx.strokeStyle='#7c4f3c';mx.lineWidth=4;mx.stroke();
+ mx.fillStyle='#f2d4d4';mx.beginPath();mx.arc(NCx,NCy,200,0,7);mx.fill();
+ mx.setLineDash([8,8]);mx.strokeStyle='rgba(120,40,40,.55)';mx.lineWidth=3;mx.beginPath();mx.arc(NCx,NCy,206,0,7);mx.stroke();mx.setLineDash([]);
+ mx.strokeStyle='#5a9a46';mx.lineWidth=5;VBs.forEach(v=>{const p=toRoot(v);mx.beginPath();mx.moveTo(v.x,v.y);p.slice(0,-1).forEach(q=>mx.lineTo(q.x,q.y));mx.stroke()});
+ VBs.forEach(v=>{mx.fillStyle='#5a9a46';mx.beginPath();mx.arc(v.x,v.y,12,0,7);mx.fill()});
+ const k=S.rhiz?lv.rhiz:0;
+ NCELLS.forEach(c=>{
+  mx.fillStyle=c.inf?(c.f>0?'#ff9fb8':`rgba(214,96,128,${.35+.6*k})`):'#f8efe2';mx.beginPath();mx.arc(c.x,c.y,21,0,7);mx.fill();
+  mx.strokeStyle='rgba(120,60,60,.35)';mx.lineWidth=1.5;mx.stroke();
+  if(c.f>0)c.f--;
+  if(c.inf){mx.strokeStyle=`rgba(90,45,120,${.3+.7*k})`;mx.lineWidth=3.5;mx.lineCap='round';mx.beginPath();c.rods.forEach(r=>{mx.moveTo(c.x+r.x-Math.cos(r.a)*4,c.y+r.y-Math.sin(r.a)*4);mx.lineTo(c.x+r.x+Math.cos(r.a)*4,c.y+r.y+Math.sin(r.a)*4)});mx.stroke()}
+ });
+ mp.forEach(mshape);
+ if(showLabels()){
+  const c=INF[3],u=NCELLS.find(c=>!c.inf);
+  mlabel(70,150,'Infected cell full of bacteroids',c.x,c.y);
+  if(u)mlabel(u.x+60,u.y+90,'Uninfected cell',u.x,u.y);
+  mlabel(150,520,'Vascular bundle',VBs[5].x,VBs[5].y);
+  mlabel(840,40,'Oxygen barrier',NCx+150,NCy-140);mlabel(30,NCy+100,'Root',120,NCy+60);
+  mlabel(800,100,'N₂ from soil air',NCx+215,NCy-90);
+ }
+}
+const MSC={hair:['10 µm',110],arb:['10 µm',130],nod:['0.5 mm',95]};
+function mdraw(){
+ const sc=mcv.width/MW;mx.setTransform(sc,0,0,sc,0,0);
+ if(S.run)({hair:hairStep,arb:arbStep,nod:nodStep})[mScene]();
+ ({hair:hairDraw,arb:arbDraw,nod:nodDraw})[mScene]();
+ const vg=mx.createRadialGradient(MW/2,MH/2,MH*.45,MW/2,MH/2,MW*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.4)');mx.fillStyle=vg;mx.fillRect(0,0,MW,MH);
+ const [lab,len]=MSC[mScene];mx.fillStyle='#fff';mx.fillRect(MW-80-len,MH-70,len,6);mx.font='700 22px "Nunito Sans",sans-serif';mx.fillText(lab,MW-80-len,MH-80);
+}
+
+// ----- 3D (three.js loaded on first use) -----
+let T3=null;
+function load3(){return new Promise((res,rej)=>{if(window.THREE)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function init3(){
+ const el=$('#m3'),R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ R.setPixelRatio(Math.min(2,devicePixelRatio||1));el.appendChild(R.domElement);
+ const sc3=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,MW/MH,.1,300);
+ sc3.add(new THREE.HemisphereLight(0xffffff,0x443322,.85));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(6,12,10);sc3.add(dl);
+ T3={R,sc3,cam,g:null,rx:.35,ry:-.6,zoom:34,drag:null,parts:[],tick:()=>{}};
+ const size=()=>{const w=el.clientWidth;if(!w)return;const h=w*MH/MW;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()};
+ const ro3=new ResizeObserver(size);ro3.observe(el);size();
+ el.addEventListener('pointerdown',e=>{T3.drag={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);el.style.cursor='grabbing'});
+ el.addEventListener('pointermove',e=>{if(!T3.drag)return;T3.ry+=(e.clientX-T3.drag.x)*.008;T3.rx=cl(T3.rx+(e.clientY-T3.drag.y)*.008,-1.4,1.4);T3.drag={x:e.clientX,y:e.clientY}});
+ const up=()=>{T3.drag=null;el.style.cursor=''};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('wheel',e=>{e.preventDefault();T3.zoom=cl(T3.zoom+e.deltaY*.02,14,60)},{passive:false});
+}
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const M3=(c,o=1,x={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,transparent:o<1,opacity:o,roughness:.55,depthWrite:o>=1},x));
+function rod3(a,b,r,m){const d=b.clone().sub(a),L=d.length(),me=new THREE.Mesh(new THREE.CylinderGeometry(r*.8,r,L,10),m);me.position.copy(a).add(b).multiplyScalar(.5);me.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize());return me}
+let PG=null,PM=null;
+function pgeo(){if(PG)return;PG={P:new THREE.SphereGeometry(.3,12,8),N:new THREE.OctahedronGeometry(.36),K:new THREE.TetrahedronGeometry(.42),H:new THREE.SphereGeometry(.16,8,6),S:new THREE.BoxGeometry(.42,.42,.42),O:new THREE.SphereGeometry(.2,8,6),N2:new THREE.SphereGeometry(.22,10,8)};PM={};for(const k in COL)PM[k]=M3(COL[k],1,{emissive:COL[k],emissiveIntensity:.25})}
+function pmesh(t){const m=new THREE.Mesh(PG[t],PM[t]);if(t=='N2'){const b=new THREE.Mesh(PG.N2,PM.N2);b.position.x=.34;m.add(b)}T3.g.add(m);return m}
+function p3(t,path,sp,end){if(T3.parts.length>220)return;const m=pmesh(t);m.position.copy(path[0]);T3.parts.push({t,m,path,j:1,sp,end})}
+function step3(){
+ for(let i=T3.parts.length-1;i>=0;i--){const p=T3.parts[i];
+  if(p.free){p.free(p);continue}
+  let v=p.sp;while(v>0&&p.j<p.path.length){const q=p.path[p.j],d=p.m.position.distanceTo(q);if(d<=v){p.m.position.copy(q);p.j++;v-=d}else{p.m.position.lerp(q,v/d);v=0}}
+  p.m.rotation.x+=.03;p.m.rotation.y+=.02;
+  if(p.j>=p.path.length){T3.g.remove(p.m);T3.parts.splice(i,1);if(p.end)p.end(p)}}
+}
+function rdir(){return V3(rnd()-.5,rnd()-.5,rnd()-.5).normalize()}
+function build3(){
+ pgeo();if(T3.g)T3.sc3.remove(T3.g);T3.g=new THREE.Group();T3.sc3.add(T3.g);T3.parts=[];
+ const g=T3.g,DS=THREE.DoubleSide;
+ if(mScene=='hair'){
+  const wall=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,24,40,1,true),M3('#e8f0c8',.38,{side:DS}));wall.rotation.z=Math.PI/2;g.add(wall);
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(1.8,40,20,0,Math.PI*2,0,Math.PI/2),M3('#e8f0c8',.38,{side:DS}));tip.rotation.z=-Math.PI/2;tip.position.x=12;g.add(tip);
+  const mem=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,23.6,32,1,true),M3('#6fb24f',.28,{side:DS}));mem.rotation.z=Math.PI/2;g.add(mem);
+  const nu=new THREE.Mesh(new THREE.SphereGeometry(.85,20,14),M3('#b89fd0'));nu.position.x=10;g.add(nu);
+  const TR3=[];for(let i=0;i<40;i++){const t=['H','K','N','P'][i%4],x=-10+rnd()*20,a=rnd()*6.28,n=V3(0,Math.cos(a),Math.sin(a)),pos=V3(x,0,0).add(n.clone().multiplyScalar(1.8));
+   const b=new THREE.Mesh(new THREE.BoxGeometry(.5,.55,.5),M3(t=='H'?COL.S:COL[t]));b.position.copy(pos);b.quaternion.setFromUnitVectors(V3(0,1,0),n);g.add(b);TR3.push({t,pos,n})}
+  const blobs=[];for(let i=0;i<7;i++){const r=1.4+rnd()*1.2,a=i*.9+rnd()*.4,d=8+rnd()*3,c=V3(-10+i*3.4,Math.cos(a)*d,Math.sin(a)*d);
+   const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r,0),M3('#8a6a48',1,{flatShading:true}));m.position.copy(c);g.add(m);
+   const w=new THREE.Mesh(new THREE.SphereGeometry(r*1.22,20,14),M3('#7fc4e8',.16));w.position.copy(c);g.add(w);blobs.push({c,r})}
+  const into=(p,tr)=>{p.free=null;p.path=[tr.pos.clone(),V3(tr.pos.x,0,0).add(tr.n.clone().multiplyScalar(.9)),V3(-13,(rnd()-.5)*.8,(rnd()-.5)*.8)];p.j=0;p.sp=.07};
+  const freeF=p=>{p.age++;const ps=p.m.position;ps.add(V3((rnd()-.5)*.12,(rnd()-.5)*.12,(rnd()-.5)*.12));
+   const tgt=p.tr.pos.clone().add(p.tr.n.clone().multiplyScalar(.45)),d=ps.distanceTo(tgt);ps.lerp(tgt,Math.min(1,.045/d));
+   if(d<.35)into(p,p.tr);if(p.age>2500){T3.g.remove(p.m);T3.parts.splice(T3.parts.indexOf(p),1)}};
+  const pick=t=>{const o=TR3.filter(r=>ACC[r.t].includes(t));return o[Math.floor(rnd()*o.length)]};
+  T3.tick=()=>{
+   for(const t of ['N','P','K'])if(rnd()<.05*avail(t)){
+    let st;if(t=='K'&&rnd()<.5){const b=blobs[Math.floor(rnd()*blobs.length)];st=b.c.clone().add(rdir().multiplyScalar(b.r))}else{const a=rnd()*6.28,d=4+rnd()*6;st=V3(-11+rnd()*22,Math.cos(a)*d,Math.sin(a)*d)}
+    const m=pmesh(t);m.position.copy(st);T3.parts.push({t,m,age:0,tr:pick(t),free:freeF})}
+   if(rnd()<.06){const tr=TR3.filter(r=>r.t=='H')[Math.floor(rnd()*10)];
+    p3('H',[V3(tr.pos.x,0,0).add(tr.n.clone().multiplyScalar(1.1)),tr.pos.clone().add(tr.n.clone().multiplyScalar(2.5+rnd()*2))],.05,p=>{const m=pmesh('H');m.position.copy(p.m.position);T3.parts.push({t:'H',m,age:0,tr:pick('H'),free:freeF})})}
+  };
+ }else if(mScene=='arb'){
+  const cell=new THREE.Mesh(new THREE.SphereGeometry(8,40,28),M3('#cfe6b0',.16,{side:DS}));cell.scale.set(1.35,1,1);g.add(cell);
+  const wall=new THREE.Mesh(new THREE.SphereGeometry(8.25,18,10),new THREE.MeshBasicMaterial({color:'#c2b48a',wireframe:true,transparent:true,opacity:.09}));wall.scale.set(1.35,1,1);g.add(wall);
+  const nu=new THREE.Mesh(new THREE.SphereGeometry(1.5,24,16),M3('#b89fd0'));nu.position.set(6.5,3.8,2);g.add(nu);
+  const k=S.myco?lv.myco:0,fm=M3('#f6edd2',.25+.75*Math.min(1,k*1.4));
+  g.add(rod3(V3(-24,0,0),V3(-10.8,0,0),.5,fm));
+  const N3=[{p:V3(-10.8,0,0),par:-1},{p:V3(-7.5,0,0),par:0}];g.add(rod3(N3[0].p,N3[1].p,.48,fm));
+  const inside=v=>(v.x/10.2)**2+(v.y/7.5)**2+(v.z/7.5)**2<1;
+  (function br(i,dir,len,d){if(d>6)return;for(let c=0;c<2;c++){const nd=dir.clone().add(rdir().multiplyScalar(.95)).normalize();let e=N3[i].p.clone().add(nd.clone().multiplyScalar(len));let tries=0;while(!inside(e)&&tries++<6)e.lerp(N3[i].p,.4);
+   N3.push({p:e,par:i});g.add(rod3(N3[i].p,e,Math.max(.09,.42*.74**d),fm));br(N3.length-1,nd,len*.76,d+1)}})(1,V3(1,0,0),4.6,1);
+  const kids3=N3.map(()=>0);N3.forEach(n=>{if(n.par>=0)kids3[n.par]++});const tips=N3.map((n,i)=>i).filter(i=>!kids3[i]);
+  const ch=i=>{const a=[];while(i>=0){a.push(N3[i].p.clone());i=N3[i].par}return [V3(-24,0,0)].concat(a.reverse())};
+  const edge=()=>{const v=rdir();v.x=Math.abs(v.x)+.3;v.normalize();return V3(v.x*10,v.y*7.3,v.z*7.3)};
+  T3.tick=()=>{const k=S.myco?lv.myco:0;
+   if(rnd()<.12*k){const t=tips[Math.floor(rnd()*tips.length)];p3('P',ch(t).concat([N3[t].p.clone().add(rdir().multiplyScalar(1)),edge()]),.09)}
+   if(rnd()<.03*k){const t=tips[Math.floor(rnd()*tips.length)];p3('K',ch(t).concat([edge()]),.09)}
+   if(rnd()<.09*k){const t=tips[Math.floor(rnd()*tips.length)];p3('S',[edge(),N3[t].p.clone().add(rdir().multiplyScalar(.6))].concat(ch(t).reverse()),.09)}};
+ }else{
+  const RY=-10.4;
+  const root=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,48,32),M3('#d9c9a5'));root.rotation.z=Math.PI/2;root.position.y=RY;g.add(root);
+  const nod=new THREE.Mesh(new THREE.SphereGeometry(8,48,32),M3('#c98f7a',.2,{side:DS}));g.add(nod);
+  const bar=new THREE.Mesh(new THREE.SphereGeometry(6.7,32,20),new THREE.MeshBasicMaterial({color:'#a04040',wireframe:true,transparent:true,opacity:.12}));g.add(bar);
+  const k=S.rhiz?lv.rhiz:0,cells=[];
+  for(let t=0;t<400&&cells.length<30;t++){const c=rdir().multiplyScalar(Math.cbrt(rnd())*5.4);if(cells.every(o=>o.c.distanceTo(c)>2.35))cells.push({c,inf:rnd()<.75})}
+  cells.forEach(o=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1.15,20,14),o.inf?M3('#e0708f',.25+.35*k):M3('#f7ecdc',.35));m.position.copy(o.c);g.add(m)});
+  const inf=cells.filter(o=>o.inf),dm=new THREE.Object3D();
+  const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(.09,.09,.6,6),M3('#6d3f8f',.4+.6*k),inf.length*14);
+  let n=0;inf.forEach(o=>{for(let j=0;j<14;j++){dm.position.copy(o.c).add(rdir().multiplyScalar(rnd()*.8));dm.rotation.set(rnd()*3,rnd()*3,rnd()*3);dm.updateMatrix();im.setMatrixAt(n++,dm.matrix)}});g.add(im);
+  const strands=[0,1,2,3,4].map(i=>{const ph=i*1.256+.3,pts=[];for(let s=0;s<=14;s++){const th=Math.PI*(1-s/14*.8);pts.push(V3(Math.sin(th)*Math.cos(ph)*7.3,Math.cos(th)*7.3,Math.sin(th)*Math.sin(ph)*7.3))}
+   pts.unshift(V3(0,RY+1.5,0));const cv3=new THREE.CatmullRomCurve3(pts);g.add(new THREE.Mesh(new THREE.TubeGeometry(cv3,48,.2,8),M3('#5a9a46')));return cv3.getPoints(30)});
+  const out=[V3(0,RY,0),V3(-24,RY,0)];
+  T3.tick=()=>{const k=S.rhiz?lv.rhiz:0;
+   if(rnd()<.08*k){const d=rdir(),c=inf[Math.floor(rnd()*inf.length)];if(!c)return;p3('N2',[d.clone().multiplyScalar(15),d.clone().multiplyScalar(6.6),c.c.clone()],.08,p=>{
+     let best=null,bd=1e9,bi=0,bs=null;strands.forEach(sp=>sp.forEach((q,i)=>{const dd=q.distanceTo(p.m.position);if(dd<bd){bd=dd;best=q;bi=i;bs=sp}}));
+     for(let x=0;x<2;x++)p3('N',[p.m.position.clone(),best.clone()].concat(bs.slice(0,bi).reverse()).concat(out),.09)})}
+   if(rnd()<.05*k){const sp=strands[Math.floor(rnd()*5)],i=5+Math.floor(rnd()*25),c=inf[Math.floor(rnd()*inf.length)];if(c)p3('S',[V3(24,RY,0),V3(0,RY,0)].concat(sp.slice(0,i+1)).concat([c.c.clone()]),.09)}
+   if(rnd()<.04){const d=rdir();p3('O',[d.clone().multiplyScalar(15),d.clone().multiplyScalar(7+rnd()*.8)],.08)}};
+ }
+}
+function run3(){
+ if(!T3||!T3.g)return;
+ if(!T3.drag&&!reduce)T3.ry+=.0025;
+ T3.g.rotation.set(T3.rx,T3.ry,0);T3.cam.position.set(0,0,T3.zoom);T3.cam.lookAt(0,0,0);
+ if(S.run){T3.tick();step3()}
+ T3.R.render(T3.sc3,T3.cam);
+}
+function set3(on){
+ m3on=on;$('#m3d').classList.toggle('on',on);$('#m3d').textContent=on?'2D view':'3D view';
+ $('#mcv').hidden=on;$('#m3').hidden=!on;$('#m3c').hidden=!on;$('#m3msg').textContent='';
+ if(on){$('#m3msg').textContent='Loading 3D…';load3().then(()=>{$('#m3msg').textContent='';if(!T3)init3();build3()}).catch(()=>{$('#m3msg').textContent='The 3D view could not load here, so the 2D view is shown.';set3(false)})}
+}
+$('#m3d').onclick=()=>set3(!m3on);
+$('#mzin').onclick=()=>{if(T3)T3.zoom=cl(T3.zoom-5,14,60)};
+$('#mzout').onclick=()=>{if(T3)T3.zoom=cl(T3.zoom+5,14,60)};
+$('#mrv').onclick=()=>{if(T3){T3.rx=.35;T3.ry=-.6;T3.zoom=34}};
+mtext();mresize();
 
 // ---------- loop ----------
 function resize(){const w=cv.clientWidth,dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(w*H/W*dpr);sc=cv.width/W}
@@ -576,7 +1046,8 @@ let last=0;
 function loop(now){
  if(S.run)for(let i=0;i<S.speed;i++)step();
  draw();
- if(now-last>250){panel();last=now}
+ if(mVis){if(m3on)run3();else mdraw()}
+ if(now-last>250){panel();mlive();last=now}
  requestAnimationFrame(loop);
 }
 reset();syncUI();resize();requestAnimationFrame(loop);
