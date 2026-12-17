@@ -136,10 +136,10 @@ button.wide{width:100%;border-radius:12px;margin-top:10px}
 #mbanner{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--on);color:var(--on-ink);font-weight:700}
 .pbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 
-/* scenario wheel: a thumb wheel at the left edge of the soil (top 35.26% = the ground line, G/H), running down to
+/* scenario wheel: a thumb wheel at the right edge of the soil (top 35.26% = the ground line, G/H), running down to
    the scene's lower edge; the scenario's name sits right below it, under the scene, so a long name in large text
    never covers the roots or squeezes the wheel. Fixed colours: the soil drawing looks the same in every theme. */
-.swbox{position:absolute;left:8px;top:calc(35.26% + 8px);bottom:8px;display:flex;pointer-events:none}
+.swbox{position:absolute;right:8px;top:calc(35.26% + 8px);bottom:8px;display:flex;pointer-events:none}
 .swheel{pointer-events:auto;position:relative;width:calc(52px*var(--k));border-radius:999px;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
  background:linear-gradient(180deg,#9f907a,#e9e0cd 16%,#fffaf0 38%,#fffaf0 62%,#e9e0cd 84%,#9f907a);border:2.5px solid #fffaf0;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 .swheel.grab{cursor:grabbing}
@@ -151,10 +151,10 @@ button.wide{width:100%;border-radius:12px;margin-top:10px}
 .swdrum{position:absolute;left:0;right:0;top:16px;bottom:16px}
 .swdrum span{position:absolute;left:0;right:0;top:0;text-align:center;font:800 calc(17px*var(--k))/1.2 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","PingFang SC","Microsoft YaHei",sans-serif;color:#3a2614;transform-origin:50% 50%;will-change:transform}
 .swdrum span.on{color:#1c1208;font-size:calc(21px*var(--k))}
-.stage>.swlab{margin-top:-7px;justify-self:start} /* phones: the stage is display:contents, so .app's 16px gap sits above */
+.stage>.swlab{margin-top:-7px;justify-self:end} /* phones: the stage is display:contents, so .app's 16px gap sits above */
 .swlab{position:relative;min-height:44px;max-width:100%;justify-content:flex-start;text-align:left;padding:6px 14px;border-radius:12px;border:0;background:#3b2416;color:#fffaf0;font:800 calc(17px*var(--k))/1.25 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","PingFang SC","Microsoft YaHei",sans-serif}
 .swlab b{font-weight:800}
-.swlab::before{content:"";position:absolute;top:-8px;left:calc(8px + 26px*var(--k) - 9px);border:9px solid transparent;border-top:0;border-bottom:9px solid #3b2416}
+.swlab::before{content:"";position:absolute;top:-8px;right:calc(8px + 26px*var(--k) - 9px);border:9px solid transparent;border-top:0;border-bottom:9px solid #3b2416}
 .nb{width:48px;height:48px;flex:none;border-radius:50%;padding:0}
 .nb svg{width:24px;height:24px}
 .nb.pri{background:var(--on);border-color:var(--on);color:var(--on-ink)}
@@ -314,7 +314,7 @@ footer{color:var(--mut);font-size:calc(16px*var(--k))}
  .app{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:24px;align-items:start}
  .stage{display:block}
  .stage>*+*{margin-top:10px}
- .stage>.swlab{margin-top:9px}
+ .stage>.swlab{margin-top:9px;display:flex;width:fit-content;margin-left:auto}
  .mgrid{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:24px;align-items:start}
  .src{columns:2 380px;column-gap:32px}
 }
@@ -1063,7 +1063,7 @@ const PRESETS=[
  [tt('Heatwave (35 °C)'),{myco:true,rhiz:true,bact:true,sun:.95,rain:.3,om:.65,temp:35}],
  [tt('Day and night'),{myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.65,dn:true}]
 ];
-/* Scenario wheel: a thumb wheel at the left edge of the soil, numbered 1 to 16 in the list's grouped order, with
+/* Scenario wheel: a thumb wheel at the right edge of the soil, numbered 1 to 16 in the list's grouped order, with
    the scenario's name right below it. Slide it up for the next scenario, down for the one before; a flick runs on,
    and it always comes to rest on one number. Tapping the lower or upper half steps one; arrow keys and screen
    readers work it as a slider. The scenario changes once the wheel comes to rest. Tapping the name opens the

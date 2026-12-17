@@ -95,15 +95,15 @@ async function suite(run, BASE){
   }
 
   /* the scenario wheel inside the soil part of the scene, tall enough to turn; its name right below the scene,
-     starting under the wheel, whole and on screen */
+     ending under the wheel on the right, whole and on screen */
   async function wheelFit(){
     return page.evaluate(function(){
       var sc = document.querySelector('#scene').getBoundingClientRect(), w = document.querySelector('#swheel').getBoundingClientRect(),
         l = document.querySelector('#scur'), lr = l.getBoundingClientRect(), ground = sc.top + sc.height * 268 / 760, bad = [];
-      if (w.top < ground || w.left < sc.left || w.bottom > sc.bottom) bad.push('wheel outside the soil');
+      if (w.top < ground || w.left < sc.left || w.right > sc.right || w.bottom > sc.bottom) bad.push('wheel outside the soil');
       if (w.height < 80) bad.push('wheel only ' + Math.round(w.height) + 'px tall');
       if (lr.top < sc.bottom - 0.5 || lr.top > sc.bottom + 16) bad.push('name not right below the wheel (' + Math.round(lr.top - sc.bottom) + 'px)');
-      if (lr.left > w.left + 1 || lr.right > window.innerWidth) bad.push('name not under the wheel or off screen');
+      if (lr.right < w.right - 1 || lr.left < 0 || lr.right > window.innerWidth || w.left < sc.left + sc.width / 2) bad.push('wheel not on the right, or name not under it or off screen');
       if (l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1) bad.push('name cut off');
       return bad.length ? bad.join(', ') + ' [' + Math.round(sc.width) + 'px "' + l.textContent + '"]' : '';
     });

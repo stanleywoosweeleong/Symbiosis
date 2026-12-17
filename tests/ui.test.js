@@ -131,7 +131,7 @@ var TITLES = { zh: '根系共生实验室', en: 'Root symbiosis lab', ms: 'Makma
   r.tap('#slist button[data-i="3"]');
   check('picking a scenario names it on the button', r.text('#sname').trim().length > 2 && r.text('#sname') !== 'Choose a scenario', r.text('#sname'));
   check('scenario button says what it does', /Change scenario/.test(r.$('#scur').getAttribute('aria-label')), r.$('#scur').getAttribute('aria-label'));
-  /* the scenario wheel at the left edge of the soil */
+  /* the scenario wheel at the right edge of the soil */
   var wh = r.$('#swheel');
   check('no scenario button above the scene', !d.querySelector('#scur + .scene-wrap') && !d.querySelector('.spick') && !/Change/.test(r.text('#scur')));
   check('wheel sits on the scene, the name right below it', !!d.querySelector('.scene-wrap .swbox #swheel') && !!d.querySelector('.scene-wrap + #scur #sname'));
