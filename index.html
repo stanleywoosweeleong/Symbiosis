@@ -1179,11 +1179,11 @@ function okeyFit(){
  const ul=$('#okey'),b=$('#scur'),sn=$('#sname'),w=ul.clientWidth+'|'+document.documentElement.className;if(!ul.clientWidth||w==okeyW)return;okeyW=w;
  const was=sn.textContent;b.style.minHeight='';let h=0;SORD.forEach(i=>{sn.textContent=PRESETS[i][0];h=Math.max(h,b.offsetHeight)});sn.textContent=was;b.style.minHeight=h+'px';
  const NM={root:'Root',myco:'Fungal hyphae',rhiz:'Rhizobia nodule',bact:'Bacteria, enlarged',path:'Root rot spores, enlarged',lockP:'Phosphate locked in the soil',al:'Root tips hurt by aluminium',burn:'Root tips burnt by too much fertiliser',leach:'Nitrogen washing down past the roots',aph:'Aphids on soft, lush shoots'};
- /* room for the root, all four partners and the two longest warnings: no scenario shows more than two warnings at once */
- const warn=['lockP','al','burn','leach','aph'].sort((a,b)=>tt(NM[b]).length-tt(NM[a]).length).slice(0,2);
- ul.style.minHeight='';ul.innerHTML=['root','myco','rhiz','bact','path',...warn].map(k=>`<li><svg viewBox="-6 -6 12 12"></svg><span>${tt(NM[k])}</span></li>`).join('');
+ /* room for the root, three partners and two warnings: the most any scenario shows at once */
+ const by=a=>a.sort((x,y)=>tt(NM[y]).length-tt(NM[x]).length),warn=by(['lockP','al','burn','leach','aph']).slice(0,2),pt=by(['myco','rhiz','bact','path']).slice(0,3);
+ ul.style.minHeight='';ul.innerHTML=['root',...pt,...warn].map(k=>`<li><svg viewBox="-6 -6 12 12"></svg><span>${tt(NM[k])}</span></li>`).join('');
  ul.style.minHeight=ul.offsetHeight+'px';okeyK='';okey()}
-if(window.ResizeObserver)new ResizeObserver(()=>okeyFit()).observe($('.under'));
+let okeyRaf=0;if(window.ResizeObserver)new ResizeObserver(()=>{cancelAnimationFrame(okeyRaf);okeyRaf=requestAnimationFrame(okeyFit)}).observe($('.under'));
 function okey(){
  const it=[['root',tt('Root')]];
  if(S.myco)it.push(['myco',tt('Fungal hyphae')]);
@@ -2169,7 +2169,7 @@ function build3x(g){
    [-.55,0,.55].forEach((y,i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(11,.5,7.2),i==1?clay2:clay);b.position.set(P.cx,y,0);g.add(b)});
    P.tip=V3(P.cx-3.4,4.4,0);
    g.add(rod3(V3(P.tip.x,12,0),P.tip,.6,hairM));const tp=new THREE.Mesh(new THREE.SphereGeometry(.6,16,12),P.ok?hairM:burnt);tp.position.copy(P.tip);g.add(tp);
-   tag(P.ok?'pH 6.5':'pH 4.8',P.ok?'#2f7d4a':'#b23a2e',V3(P.cx+2.8,6.6,0));
+   tag(P.ok?'pH 6.5':'pH 4.8',P.ok?'#2f7d4a':'#b23a2e',V3(P.cx+1.6,7.8,0));
    P.sites=P.a.map((t,i)=>{const top=i<8,k=i%8,x=P.cx-3.9+(k%4)*2.6,z=k<4?-1.8:1.8,y=top?.85:-.85,pos=V3(x,top?2.05:-2.05,z);
     const m=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),siteM);m.position.set(x,y,z);g.add(m);
     const mi=new THREE.Mesh(new THREE.BoxGeometry(.3,.07,.07),minus);mi.position.set(x,y+(top?.27:-.27),z);g.add(mi);
@@ -2242,7 +2242,7 @@ function step3(){
 }
 function rdir(){return V3(rnd()-.5,rnd()-.5,rnd()-.5).normalize()}
 function build3(){
- pgeo();if(T3.g)T3.sc3.remove(T3.g);T3.g=new THREE.Group();T3.sc3.add(T3.g);T3.parts=[];T3.zoom=mScene=='cec'?27:34;
+ pgeo();if(T3.g)T3.sc3.remove(T3.g);T3.g=new THREE.Group();T3.sc3.add(T3.g);T3.parts=[];T3.zoom=mScene=='cec'?31:34;
  if(['xs','tip','agg','cec'].includes(mScene)){build3x(T3.g);return}
  const g=T3.g,DS=THREE.DoubleSide;
  if(mScene=='hair'){
@@ -2341,7 +2341,7 @@ mcv.addEventListener('dblclick',e=>{const r=mcv.getBoundingClientRect();if(MV.z>
 gest($('#m3'),{down:()=>{if(T3)T3.drag=1},up:()=>{if(T3)T3.drag=null},
  zoom:f=>{if(T3)T3.zoom=cl(T3.zoom/f,14,60)},
  move:(dx,dy,n)=>{if(!T3||n>1)return;T3.ry+=dx*.008;T3.rx=cl(T3.rx+dy*.008,-1.4,1.4)}});
-$('#mreset').onclick=()=>{if(m3on){if(T3){T3.rx=.35;T3.ry=-.6;T3.zoom=mScene=='cec'?27:34}}else mvReset()};
+$('#mreset').onclick=()=>{if(m3on){if(T3){T3.rx=.35;T3.ry=-.6;T3.zoom=mScene=='cec'?31:34}}else mvReset()};
 const mzh=()=>{$('#mzh').textContent=m3on?tt('Drag to rotate, pinch or scroll to zoom.'):tt('Pinch or double-tap to zoom in, then drag to look around.')};
 mvFix();mzh();
 mtext();mresize();
