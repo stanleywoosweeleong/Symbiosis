@@ -6,14 +6,14 @@ Open `index.html` in a browser. No build step.
 
 **Mobile first and themed.** The layout is written for a phone first (17 px text, nothing smaller than 15 px, 44 px tap targets, no sideways scrolling); wider screens add a two-column layout. The theme button in the top bar offers Auto (follows the device), Light and Dark; the choice is remembered.
 
-**Navigation.** On phones and tablets the bottom bar is the navigation: the section you are in on the left (tap for the list of all seven, the quiz and the experiment log included), previous and next on the right, and a progress strip. Wider screens show the sections as tabs in a pinned top bar instead, with the one you are reading highlighted. Every jump is a browser-history step, so Back returns to where you were and closes an open list first. Scenarios have their own compact bar just above the scene.
+**Navigation.** On phones and tablets the bottom bar is the navigation: the section you are in on the left (tap for the list of all seven, the quiz and the experiment log included), previous and next on the right, and a progress strip. Wider screens show the sections as tabs in a pinned top bar instead, with the one you are reading highlighted. Every jump is a browser-history step, so Back returns to where you were and closes an open list first. The bar always names the section on screen: the last section whose heading has passed a line 30% down the visible page, or after a jump the section you jumped to. The bottom bar is the only navigation bar.
 
 **Installable.** `manifest.webmanifest` gives the app its own id (`/Symbiosis/`), so a phone never confuses it with another app on the same site. Icons live in `icons/` and carry the app's name (`root-symbiosis-*`); `node tools/make-icons.js` redraws every size from one SVG.
 
 ## What is in it
 
 - **Simulation**: toggle partners (fungi, rhizobia, bacteria, root-rot pathogen), change sunlight, rain, organic matter, soil pH, temperature and soil texture (sand, loam, clay), run day and night, add fertiliser, or pick one of 16 scenarios.
-- **Scenario navigation** (as in the Wood Vinegar and Soil Recovery apps): the current scenario on the left (tap for a grouped list), previous and next buttons on the right, and a progress strip. On phones it is a bottom bar while the simulation is on screen. Each pick is a browser-history step, so the phone's Back button returns to the previous scenario and closes the list first.
+- **Scenario picker**: one button above the scene names the scenario in use; tap it for the grouped list of all 16. Each pick is a browser-history step, so the phone's Back button returns to the previous scenario and closes the list first.
 - **Light**: a light response curve with a compensation point; sun plant or shade plant.
 - **Nitrogen cycle**: mineralisation to ammonium, nitrification to nitrate, rhizobia fixing nitrogen, leaching, ammonia loss in alkaline soil, denitrification in waterlogged soil.
 - **Soil chemistry**: pH changes nutrient availability (iron shortage on chalk, aluminium and magnesium problems on acid soil).

@@ -125,17 +125,13 @@ button.wide{width:100%;border-radius:12px;margin-top:10px}
 #mbanner{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--on);color:var(--on-ink);font-weight:700}
 .pbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 
-/* scenario bar (phones: a bottom bar while the simulation is on screen) */
-.snav{background:none;border:0}
-.snav .prog{height:4px;background:var(--line)}
-.snav .prog i{display:block;height:100%;width:0;background:var(--on);border-radius:0 2px 2px 0;transition:width .25s}
-.snav-in{display:flex;align-items:center;gap:8px}
-.snav .cur{flex:1;min-height:48px;justify-content:flex-start;gap:10px;padding:0 14px;border-radius:14px;background:var(--surface);text-align:left}
-.snav .nb{width:44px;height:44px;border-radius:14px}
-.snav .cur svg{width:22px;height:22px;flex:none}
-.snav .cur>span{min-width:0;line-height:1.25}
-.snav .cur b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.snav .cur small{display:block;font-weight:600;font-size:15px;color:var(--mut);line-height:1.2}
+/* scenario picker: one button above the scene that opens the grouped list (the bottom bar is the only navigation) */
+.spick{display:flex;width:100%;min-height:56px;justify-content:flex-start;gap:12px;padding:6px 14px;border-radius:12px;text-align:left}
+.spick svg{width:22px;height:22px;flex:none}
+.spick>span{min-width:0;line-height:1.25}
+.spick b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spick small{display:block;font-weight:600;font-size:15px;color:var(--mut);line-height:1.2}
+.spick em{margin-left:auto;flex:none;font-style:normal;font-weight:800;color:var(--acc-t)}
 .nb{width:48px;height:48px;flex:none;border-radius:50%;padding:0}
 .nb svg{width:24px;height:24px}
 .nb.pri{background:var(--on);border-color:var(--on);color:var(--on-ink)}
@@ -151,7 +147,6 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .bnav .cur>span{min-width:0;line-height:1.25}
 .bnav .cur b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bnav .cur small{display:block;font-weight:600;font-size:15px;color:var(--mut);line-height:1.2}
-.snav{margin:0}
 
 /* sheets (scenario list, theme) */
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:grid;align-items:end;justify-items:center}
@@ -292,7 +287,7 @@ footer{color:var(--mut);font-size:15px}
  .src{columns:2 380px;column-gap:32px}
 }
 @media (min-width:900px) and (min-height:820px){.stage{position:sticky;top:calc(var(--hdr) + 12px)}}
-@media (prefers-reduced-motion:reduce){.row i span,.snav .prog i,.bnav .prog i{transition:none}}
+@media (prefers-reduced-motion:reduce){.row i span,.bnav .prog i{transition:none}}
 </style>
 </head>
 <body id="top">
@@ -308,14 +303,7 @@ footer{color:var(--mut);font-size:15px}
 <main class="band" id="sim">
  <div class="wrap app">
   <section class="stage">
-   <nav class="snav" id="snav" aria-label="Scenarios">
-    <i id="sprog" hidden></i>
-    <div class="snav-in">
-     <button type="button" class="cur" id="scur" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M16 13.5v7l5.5-3.5z" fill="currentColor"/></svg><span><small id="snum">Scenario</small><b id="sname">Choose a scenario</b></span></button>
-     <button type="button" class="nb" id="sprev" aria-label="Previous scenario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M19 5.5v13L9 12z" fill="currentColor"/></svg></button>
-     <button type="button" class="nb" id="snext" aria-label="Next scenario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 5.5v13L15 12z" fill="currentColor"/></svg></button>
-    </div>
-   </nav>
+   <button type="button" class="spick" id="scur" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M16 13.5v7l5.5-3.5z" fill="currentColor"/></svg><span><small>Scenario</small><b id="sname">Choose a scenario</b></span><em>Change</em></button>
    <div class="scene-wrap"><canvas id="scene" aria-label="Animated cross-section of a plant, its roots and the soil around them"></canvas></div>
    <div class="bar">
     <button id="play" class="on">Pause</button>
@@ -936,10 +924,9 @@ const PRESETS=[
  ['Heatwave (35 °C)',{myco:true,rhiz:true,bact:true,sun:.95,rain:.3,om:.65,temp:35}],
  ['Day and night',{myco:true,rhiz:true,bact:true,sun:.8,rain:.45,om:.65,dn:true}]
 ];
-/* Scenario navigation, as in the Wood Vinegar and Soil Recovery apps: the scenario you are in on the left
-   (tap for the list), previous and next on the right, a progress strip on top. On phones it is a bottom bar
-   while the simulation is on screen. Each pick is a browser-history step, so Back returns to the previous
-   scenario, and closes the list first when it is open. */
+/* Scenario picker: one button above the scene shows the scenario in use; tapping it opens the grouped list
+   of all 16. The bottom bar is the app's only navigation bar. Each pick is a browser-history step, so Back
+   returns to the previous scenario, and closes the list first when it is open. */
 const SGROUPS=[
  ['Partners and feeding',[[0,'Everyone trading: the baseline'],[1,'No fungi, rhizobia or bacteria'],[3,'Fertiliser pours in; partners get lazy'],[5,'Sandy soil, little potassium'],[12,'Pathogen attacks; no protective microbes']]],
  ['Light and time',[[4,'Too little light for a sun plant'],[7,'Near the compensation point'],[8,'Shade plant on a rich, dim floor'],[15,'Watch sugar stop at night']]],
@@ -950,18 +937,13 @@ const SORD=SGROUPS.flatMap(g=>g[1].map(x=>x[0]));
 const qa=s=>[...document.querySelectorAll(s)];
 let curScen=0,openDlg=null,dlgBack=null; // the app opens on Living soil (the defaults in S)
 function scenBar(){
- const k=curScen==null?-1:SORD.indexOf(curScen);
  $('#sname').textContent=curScen==null?'Choose a scenario':PRESETS[curScen][0];
- $('#snum').textContent=curScen==null?'Scenario':`Scenario ${k+1} of ${SORD.length}`;
- $('#scur').setAttribute('aria-label','Scenarios: '+$('#sname').textContent);
- $('#sprog').style.width=(k<0?0:k/(SORD.length-1)*100)+'%';
- $('#sprev').disabled=k<=0;$('#snext').disabled=k==SORD.length-1;
+ $('#scur').setAttribute('aria-label','Scenario: '+$('#sname').textContent+'. Change scenario');
  qa('#slist button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===curScen));
 }
 {let n=0;$('#slist').innerHTML=SGROUPS.map(g=>`<li><h3>${g[0]}</h3><ul class="slist">${g[1].map(([i,d])=>`<li><button type="button" data-i="${i}"><span class="n">${++n}</span><span><b>${PRESETS[i][0]}</b><small>${d}</small></span></button></li>`).join('')}</ul></li>`).join('')}
 history.replaceState(Object.assign({},history.state,{scen:0,dlg:null}),'');scenBar();
 const pageParts=()=>qa('body>header,body>main,body>section,body>footer');
-function pickScen(i){if(i===curScen)return;history.pushState({scen:i,dlg:null},'');preset(i)} // one history step per pick
 function openD(d){
  history.pushState(Object.assign({},history.state,{dlg:d.id}),'');
  dlgBack=document.activeElement;openDlg=d;d.hidden=false;pageParts().forEach(e=>e.inert=true);
@@ -992,6 +974,7 @@ function goSec(id,fromList){
  const el=document.getElementById(id);if(!el)return;
  if(fromList){hideDlg();history.replaceState(Object.assign({},history.state,{dlg:null}),'','#'+id)}
  else history.pushState(Object.assign({},history.state,{dlg:null}),'','#'+id);
+ navTo=id;navY=null;markSec(id);armSettle(); // the bar shows the target at once and holds it while the page scrolls there
  el.scrollIntoView({behavior:reduce?'auto':'smooth'});
 }
 new ResizeObserver(()=>{const hd=$('header');document.documentElement.style.setProperty('--hdr',(getComputedStyle(hd).position=='sticky'?hd.offsetHeight:0)+'px')}).observe($('header'));
@@ -1007,24 +990,41 @@ $('#menuList').onclick=e=>{const b=e.target.closest('[data-sec]');if(b)goSec(b.d
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const id=a.getAttribute('href').slice(1);
  if(id=='top'){e.preventDefault();history.pushState(Object.assign({},history.state,{dlg:null}),'','#top');scrollTo({top:0,behavior:reduce?'auto':'smooth'});return}
  if(document.getElementById(id)){e.preventDefault();goSec(id)}});
-/* the section you are reading is marked in the tabs and the list */
-{const seen=new Map();const io=new IntersectionObserver(es=>{es.forEach(x=>seen.set(x.target.id,x.isIntersecting));
- // the log sits inside Challenges, so the later (inner) match wins
- const cur=[...NAVS].reverse().find(id=>seen.get(id))||curSec;curSec=cur;secBar();
+/* The section you are reading is shown in the bottom bar, the tabs and the list. It is the last section whose
+   top has passed a line 30% down the visible page (between the header, when pinned, and the bottom bar). At the
+   very end of the page the last section whose heading is in view wins, so short final sections still count.
+   The Experiment log sits inside Challenges and comes after it in the order, so it wins once its heading passes.
+   After a jump the bar holds the target until the reader scrolls by themselves. */
+let navTo=null,navY=null,navT=0;
+function markSec(cur){curSec=cur;secBar();
  document.querySelectorAll('#menuList [data-sec]').forEach(b=>b.setAttribute('aria-current',b.dataset.sec==cur));
- document.querySelectorAll('#tabs [data-sec]').forEach(b=>b.setAttribute('aria-current',b.dataset.sec==(cur=='log'?'challenges':cur)))},{rootMargin:'-45% 0px -50% 0px'});
- secBar();
- SECS.forEach(([id])=>io.observe(document.getElementById(id)))}
+ document.querySelectorAll('#tabs [data-sec]').forEach(b=>b.setAttribute('aria-current',b.dataset.sec==(cur=='log'?'challenges':cur)))}
+function readSec(){
+ const hd=$('header'),bn=$('#bnav');
+ const top=getComputedStyle(hd).position=='sticky'?hd.getBoundingClientRect().bottom:0;
+ const bot=getComputedStyle(bn).display=='none'?innerHeight:bn.getBoundingClientRect().top;
+ const ref=top+(bot-top)*.3,end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;
+ let cur=NAVS[0];
+ NAVS.forEach(id=>{const t=document.getElementById(id).getBoundingClientRect().top;if(t<=ref||(end&&t<bot-60))cur=id});
+ return cur}
+function armSettle(){clearTimeout(navT);navT=setTimeout(()=>{if(navTo)navY=scrollY},250)}
+function syncSec(){
+ if(navTo){if(navY==null){armSettle();return}if(Math.abs(scrollY-navY)<32)return;navTo=null}
+ const cur=readSec();if(cur!=curSec)markSec(cur)}
+function freeSec(){if(navTo){navTo=null;syncSec()}} // the reader took over the scrolling
+{let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;syncSec()})},{passive:true})}
+addEventListener('wheel',freeSec,{passive:true});addEventListener('touchmove',freeSec,{passive:true});
+addEventListener('keydown',e=>{if(/^(Arrow|Page|Home|End| )/.test(e.key)&&!openDlg)freeSec()});
+addEventListener('popstate',()=>{navTo=null;setTimeout(syncSec,60)}); // Back and Forward restore a scroll position
+addEventListener('resize',()=>{if(!navTo)syncSec()});addEventListener('load',()=>{if(!navTo)syncSec()});
+markSec(readSec());
 $('#themeX').onclick=closeDlg;$('#themeDlg').onclick=e=>{if(e.target.id=='themeDlg')closeDlg()};
 $('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;themePick=b.dataset.th;
  try{localStorage.setItem('rsl-theme',themePick)}catch(err){} // a phone that refuses to save still switches for this visit
  applyTheme();closeDlg()});
 $('#scenX').onclick=closeDlg;$('#scenDlg').onclick=e=>{if(e.target.id=='scenDlg')closeDlg()};
 addEventListener('keydown',e=>{if(e.key=='Escape')closeDlg()});
-let tapAt=0;const tapOk=()=>{const t=Date.now();if(t-tapAt<500)return false;tapAt=t;return true}; // a quick double tap moves one scenario
-$('#sprev').onclick=()=>{const k=SORD.indexOf(curScen);if(k>0&&tapOk())pickScen(SORD[k-1])};
-$('#snext').onclick=()=>{const k=curScen==null?-1:SORD.indexOf(curScen);if(k<SORD.length-1&&tapOk())pickScen(SORD[k+1])};
-/* phones: the bar sits at the bottom only while the simulation is on screen */
+let tapAt=0;const tapOk=()=>{const t=Date.now();if(t-tapAt<400)return false;tapAt=t;return true}; // a quick double tap moves one section
 function preset(i){
  const p=PRESETS[i][1];Object.assign(S,{ph:6.5,temp:20,tex:'loam',dn:false,path:false},p);delete S.fert;delete S.lowK;reset();
  if(p.fert){fert('N',45);fert('A',45);fert('P',60);fert('K',50)}
