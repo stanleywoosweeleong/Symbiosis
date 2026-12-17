@@ -134,7 +134,7 @@ button.wide{width:100%;border-radius:12px;margin-top:10px}
 .big{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap}
 .big .of{font-style:normal;font-weight:700;font-size:calc(20px*var(--k));margin-left:-8px}
 .gbar{height:10px;border-radius:5px;background:var(--line);margin:6px 0 0;overflow:hidden}.gbar i{display:block;height:100%;border-radius:5px;background:#3c8a2e}
-.trend{margin:8px 0 0;font-weight:600}
+.btrend{margin:8px 0 0;font-weight:600}
 .snote{margin:6px 0 0;font-weight:500}
 .big b{font:700 calc(40px*var(--k)) system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","PingFang SC","Microsoft YaHei",sans-serif}
 #limit{font-weight:800;color:var(--acc-t)}
@@ -431,7 +431,7 @@ html:not([lang^=zh]) #limit{margin-left:.3em}
    <div class="panel">
     <div class="big"><b id="bio">0</b><i class="of" translate="no">/ 100</i><span>plant size, limited by<span id="limit">—</span></span></div>
     <div class="gbar" aria-hidden="true"><i id="gfill"></i></div>
-    <p class="trend" id="trend"></p>
+    <p class="btrend" id="btrend"></p>
     <p class="barrel"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 44h32" stroke="#6b4a22" stroke-width="2"/><rect x="10" y="30" width="28" height="13" fill="#3fb6f2"/><g fill="none" stroke="#8a5a1c" stroke-width="3"><path d="M11 44V8M17 44V5M23 44V30M29 44V7M35 44V10"/></g><path d="M9 20h30M9 37h30" stroke="#5a3a1c" stroke-width="2"/><path d="M23 30l-4-5h8z" fill="#c0453f"/></svg><span id="barrelT">The shortest bar holds the plant back, like the shortest plank of a barrel.</span></p>
     <div class="rows" id="stores"></div>
     <div class="rows sugar" id="sugarR"></div>
@@ -1470,7 +1470,7 @@ function panel(){
  // what makes the size number move: compare with a day ago (the history keeps 8 points a day)
  $('#gfill').style.width=cl(P.bio/100)*100+'%';
  {const h0=hist.length>8?hist[hist.length-9][0]:hist.length?hist[0][0]:P.bio,d=P.bio-h0,since=hist.length>8?'yesterday':'the start';
-  $('#trend').textContent=full?tt('Fully grown: 100 is the biggest it gets.'):P.bio>=P.cap-.5&&P.cap<99.5?tt('Stuck at {a}: leaves pale from too little iron or magnesium cannot grow bigger.',{a:Math.round(P.cap)}):
+  $("#btrend").textContent=full?tt('Fully grown: 100 is the biggest it gets.'):P.bio>=P.cap-.5&&P.cap<99.5?tt('Stuck at {a}: leaves pale from too little iron or magnesium cannot grow bigger.',{a:Math.round(P.cap)}):
    d>=.5?tt(since=='yesterday'?'Grew {a} since yesterday. It grows while it makes spare sugar and has the nutrients.':'Grew {a} since the start. It grows while it makes spare sugar and has the nutrients.',{a:d.toFixed(1)}):
    d<=-.5?tt(since=='yesterday'?'Shrank {a} since yesterday: it burned more sugar than it made.':'Shrank {a} since the start: it burned more sugar than it made.',{a:(-d).toFixed(1)}):
    tt('About the same as yesterday: it makes just enough sugar to keep going.')}
