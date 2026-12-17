@@ -3,7 +3,7 @@
   "private": true,
   "description": "Checks for the Root symbiosis lab app. The app itself needs no build or install.",
   "scripts": {
-    "test": "node tests/i18n.test.js && node tests/sw.test.js && node tests/ui.test.js",
+    "test": "node tests/i18n.test.js && node tests/sw.test.js && node tests/ui.test.js && node tests/model.test.js",
     "test:browser": "node tests/e2e.js"
   },
   "devDependencies": {

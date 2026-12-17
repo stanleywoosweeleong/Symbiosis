@@ -60,7 +60,9 @@ function looksLikeApp(buf){
 /* Light checks that a downloaded shell file is what it says it is, so a login
    page or error page answering with 200 is never saved as the manifest or an
    icon: the manifest must be JSON with this app's id, a PNG must start with the
-   PNG signature, index.html must look like the app (above). */
+   PNG signature, an SVG must be an <svg> drawing, a script must not be a web page,
+   index.html must look like the app (above). The same checks guard the files kept
+   at run time, such as vendor/three.min.js. */
 var MANIFEST_ID = "/Symbiosis/";
 var PNG_SIG = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 function validFile(url, buf){
@@ -76,7 +78,20 @@ function validFile(url, buf){
     for (var i = 0; i < PNG_SIG.length; i++) if (b[i] !== PNG_SIG[i]) return false;
     return true;
   }
+  if (/\.(svg|js)$/i.test(bare)){
+    try {
+      var t = new TextDecoder("utf-8").decode(buf).replace(/^\uFEFF/, "").trim();
+      if (!t || /^<!doctype html|^<html/i.test(t)) return false;
+      if (/\.svg$/i.test(bare)) return /<svg[\s>]/i.test(t) && /<\/svg>$/i.test(t);
+      return t.charAt(0) !== "<";
+    } catch (err) { return false; }
+  }
   return true;
+}
+/* the answer's own type must fit too: a web page sent with 200 for a script, a picture or the manifest is never kept */
+function typeFits(url, type){
+  var bare = url.split(/[?#]/)[0];
+  return !/text\/html/i.test(type || "") || bare === INDEX_URL || bare === SCOPE || /\.html?$/i.test(bare);
 }
 
 /* Download one file past the HTTP cache. Resolves {url, buf, type}, or null on
@@ -89,7 +104,7 @@ function download(url){
   var timer = ctl ? setTimeout(function(){ ctl.abort(); }, TIMEOUT_MS) : 0;
   var opts = ctl ? { cache: "no-cache", signal: ctl.signal } : { cache: "no-cache" };
   return fetch(url, opts).then(function(res){
-    if (!res || res.status !== 200) return null;
+    if (!res || res.status !== 200 || !typeFits(abs(url), res.headers.get("Content-Type"))) return null;
     return res.arrayBuffer().then(function(buf){
       if (!validFile(abs(url), buf)) return null;
       return { url: abs(url), buf: buf, type: res.headers.get("Content-Type") || "" };
@@ -240,10 +255,15 @@ function trim(c){
     return Promise.all(drop.map(function(k){ return c.delete(k); }));
   });
 }
-/* store a run-time copy and keep the event alive until it is written */
+/* store a run-time copy, once it passes the same checks as the shell files, and keep the event alive until it is written */
 function keep(e, key, res){
-  e.waitUntil(caches.open(CACHE).then(function(c){
-    return c.put(key, res).then(function(){ return trim(c); });
+  var url = typeof key === "string" ? key : key.url, type = res.headers.get("Content-Type") || "";
+  if (!typeFits(url, type)) return;
+  e.waitUntil(res.arrayBuffer().then(function(buf){
+    if (!validFile(url, buf)) return;
+    return caches.open(CACHE).then(function(c){
+      return c.put(key, new Response(buf, { status: res.status, statusText: res.statusText, headers: res.headers })).then(function(){ return trim(c); });
+    });
   }).catch(function(){}));
 }
 

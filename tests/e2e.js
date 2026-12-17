@@ -257,7 +257,7 @@ async function suite(run, BASE){
   if (has3d){
     var got3 = await page.evaluate(function(){ return (typeof load3 === 'function') ? new Promise(function(r){ try { load3().then(function(){ r(!!window.THREE); }, function(){ r(false); }); } catch (e){ r(false); } }) : 'no load3'; });
     check('8 three.js loads from vendor/', got3 === true || got3 === 'no load3', got3);
-    var saved3 = await page.waitForFunction(function(c){ return caches.open(c).then(function(x){ return x.match('./vendor/three.min.js'); }).then(Boolean); }, CACHE, { timeout: 10000 }).then(function(){ return true; }, function(){ return false; });
+    var saved3 = await page.waitForFunction(function(c){ return caches.open(c).then(function(x){ return x.match('./vendor/three.min.js?v=r128'); }).then(Boolean); }, CACHE, { timeout: 10000 }).then(function(){ return true; }, function(){ return false; });
     check('8 three.js kept for offline after first use', saved3 || got3 === 'no load3');
   }
 

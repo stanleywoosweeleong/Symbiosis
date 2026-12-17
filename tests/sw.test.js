@@ -152,6 +152,21 @@ var SHELL_FILES = ['index.html', 'manifest.webmanifest', 'icons/root-symbiosis-i
   await wv.check();
   check('update with a broken manifest: nothing saved', wv.cached('index.html').equals(INDEX) && wv.msgs.length === 0);
 
+  /* 13b. code review: SVG and scripts are checked too, also the copy of three.js kept at run time */
+  check('real SVG icon accepted', vf(u('icons/root-symbiosis-icon.svg'), fs.readFileSync(path.join(ROOT, 'icons/root-symbiosis-icon.svg'))));
+  check('error page served as the SVG icon refused', !vf(u('icons/root-symbiosis-icon.svg'), Buffer.from('<!DOCTYPE html><html><body>502</body></html>')));
+  check('real three.js accepted', vf(u('vendor/three.min.js?v=r128'), fs.readFileSync(path.join(ROOT, 'vendor/three.min.js'))));
+  check('error page served as three.js refused', !vf(u('vendor/three.min.js?v=r128'), Buffer.from('<html><body>Sign in to Wi-Fi</body></html>')));
+  check('a web page type never fits a script', !boot().ctx.typeFits(u('vendor/three.min.js'), 'text/html; charset=utf-8') && boot().ctx.typeFits(u('vendor/three.min.js'), 'application/javascript'));
+  var wt = boot(); await wt.install();
+  wt.net.over[u('vendor/three.min.js')] = { body: '<html><body>Sign in to Wi-Fi</body></html>' };
+  await wt.get('vendor/three.min.js?v=r128');
+  check('three.js answered with a web page is not kept', !wt.cached('vendor/three.min.js?v=r128'));
+  delete wt.net.over[u('vendor/three.min.js')];
+  await wt.get('vendor/three.min.js?v=r128');
+  var k3 = wt.cached('vendor/three.min.js?v=r128');
+  check('real three.js kept for offline use', !!k3 && k3.equals(fs.readFileSync(path.join(ROOT, 'vendor/three.min.js'))));
+
   /* 14. round J: index.html is written last; a failed write puts the old files back */
   var wx = boot(); await wx.install();
   wx.caches.putLog.length = 0;
