@@ -1107,7 +1107,7 @@ function whDone(){const k=WH.to;WH.to=null;WH.pos=k;const i=SORD[k];
 function whStep(d){whGo((WH.to!=null?WH.to:whK(WH.pos))+d)}
 WH.el.addEventListener('pointerdown',e=>{if(e.button>0)return;whStop();const t=performance.now();
  WH.drag={id:e.pointerId,y:e.clientY,p:WH.pos,moved:false,v:0,ly:e.clientY,lt:t};
- try{WH.el.setPointerCapture(e.pointerId)}catch(err){}WH.el.classList.add('grab');e.preventDefault();WH.el.focus({preventScroll:true})});
+ try{WH.el.setPointerCapture(e.pointerId)}catch(err){}WH.el.classList.add('grab');e.preventDefault()}); // no focus ring after a finger or mouse turn
 WH.el.addEventListener('pointermove',e=>{const d=WH.drag;if(!d||e.pointerId!==d.id)return;
  const dy=e.clientY-d.y;if(Math.abs(dy)>6)d.moved=true;if(!d.moved)return;
  let p=d.p-dy/(whR()*WA); // sliding up brings the next numbers to the middle
