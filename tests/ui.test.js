@@ -123,7 +123,7 @@ var TITLES = { zh: '根系共生实验室', en: 'Root symbiosis lab', ms: 'Makma
   r.tap('#shareCopy'); await sleep(20);
   check('copy link says it copied', /copied/i.test(r.text('#shareStatus')), r.text('#shareStatus'));
 
-  /* ---------- simulation, scenarios, quiz, log ---------- */
+  /* ---------- simulation, scenarios, quiz, recent runs ---------- */
   var before = r.errs.length;
   r.tap('#play'); await sleep(200); r.tap('#play');
   r.tap('#scur');
@@ -166,18 +166,13 @@ var TITLES = { zh: '根系共生实验室', en: 'Root symbiosis lab', ms: 'Makma
   check('quiz runs without errors', r.errs.length === before, r.errs.slice(before).join(' | '));
   r.tap('#qrestart');
   check('quiz restarts', !!r.$('#qo button'));
-  r.tap('#logit');
-  var log = JSON.parse(r.w.localStorage.getItem('rsl-log') || '[]');
-  check('logging a result saves a row', log.length === 1, r.w.localStorage.getItem('rsl-log'));
-  var copied = '';
-  r.w.navigator.clipboard = { writeText: function(t){ copied = t; return Promise.resolve(); } };
-  r.tap('#logcopy'); await sleep(20);
-  check('log copies as a table with a header row', copied.split('\n').length === 2 && copied.indexOf('\t') > 0, copied);
+  check('no experiment log section any more', !r.$('#log') && !r.$('#logit'));
+  check('recent runs: the run now playing is shown', !!r.$('#rnow') && /\d/.test(r.text('#rnow .rb')));
   check('no errors in the whole run', !r.errs.length, r.errs.join(' | '));
   r.close();
 
   /* ---------- broken saved data ---------- */
-  var b = P.open({ store: { 'rsl-lang': 'xx', 'rsl-fs': 'big', 'rsl-log': '{not json' } });
+  var b = P.open({ store: { 'rsl-lang': 'xx', 'rsl-fs': 'big', 'rsl-runs': '{not json' } });
   check('broken saved data: page still opens', !b.errs.length, b.errs.join(' | '));
   check('broken saved language: picker opens', !b.$('#langpick').hidden);
   b.close();

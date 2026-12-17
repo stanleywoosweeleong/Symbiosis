@@ -197,6 +197,15 @@ async function suite(run, BASE){
   await page.mouse.click(cx, wb.y + 12); await page.waitForTimeout(800);
   var n3 = await page.evaluate(function(){ return +document.querySelector('#swheel').getAttribute('aria-valuenow'); });
   check('11 a tap on the upper half steps back one', n3 === n2 - 1, n2 + ' -> ' + n3);
+  var rr = await page.evaluate(function(){
+    var li = [].slice.call(document.querySelectorAll('#runl li')), img = document.querySelector('#runl li:nth-child(2) img');
+    var saved = []; try { saved = JSON.parse(localStorage.getItem('rsl-runs') || '[]'); } catch (e) {}
+    var over = []; li.forEach(function(x){ [].slice.call(x.querySelectorAll('.rt > *, .tag')).forEach(function(e){ if (!e.hidden && e.getBoundingClientRect().right > x.getBoundingClientRect().right + 1) over.push(e.className + ':' + e.textContent); }); });
+    return { cards: li.length, img: !!img && /^data:image\/jpeg/.test(img.src) && img.naturalWidth > 0, saved: saved.length, hint: document.querySelector('#rhint').hidden, over: over, log: !!document.querySelector('#log,#logit') };
+  });
+  check('13 the earlier run is kept by itself beside the run now playing, with a picture', rr.cards >= 2 && rr.img && rr.saved >= 1 && rr.hint, JSON.stringify(rr));
+  check('13 run cards keep their text inside the card', !rr.over.length, rr.over.join(' ; '));
+  check('13 no experiment log or log button left', !rr.log);
   if (run.engine === 'chromium'){ /* a real finger drag on Android, through the browser's touch input */
     var cdp = await ctx.newCDPSession(page), ty0 = await page.evaluate(function(){ return scrollY; });
     var tp = function(type, y){ return cdp.send('Input.dispatchTouchEvent', { type: type, touchPoints: type === 'touchEnd' ? [] : [{ x: cx, y: y }] }); };
@@ -306,7 +315,7 @@ async function suite(run, BASE){
   delete override['index.html'];
 
   /* 10. broken saved data */
-  await page.evaluate(function(){ localStorage.setItem('rsl-fs', 'big'); localStorage.setItem('rsl-log', '{bad'); localStorage.setItem('rsl-lang', 'constructor'); });
+  await page.evaluate(function(){ localStorage.setItem('rsl-fs', 'big'); localStorage.setItem('rsl-runs', '{bad'); localStorage.setItem('rsl-lang', 'constructor'); });
   await page.reload();
   check('10 broken saved data: picker shown, page works', await page.isVisible('#langpick') && await page.isVisible('#brand'));
   await pickLang('en');
