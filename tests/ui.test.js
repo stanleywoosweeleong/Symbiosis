@@ -82,7 +82,7 @@ var TITLES = { zh: '根系共生实验室', en: 'Root symbiosis lab', ms: 'Makma
   check('body text is 17px, medium weight', bodyFont && +bodyFont[2] >= 17 && +bodyFont[1] >= 500, bodyFont && bodyFont[0]);
   /* the header's Aa and language buttons stay one size, so the title never wraps */
   var fixed = (css.replace(/\.ibtn\.txt\{[^}]*\}/g, '').match(/font-size:\d+px/g) || []).concat(css.match(/font:(\d{3} )?\d+px/g) || []);
-  check('every text size follows the Aa setting', !fixed.length, fixed.slice(0, 5).join(', '));
+  check('every text size follows the Aa setting', !fixed.length && !/font-size:[\d.]+r?em/.test(css), fixed.slice(0, 5).join(', ') + ' ' + (css.match(/font-size:[\d.]+r?em/) || ''));
 
   /* ---------- page rules ---------- */
   var r = P.open({ store: { 'rsl-lang': 'en' } }), d = r.d;

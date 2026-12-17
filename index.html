@@ -74,7 +74,7 @@ header{position:relative;z-index:30;background:var(--top);color:var(--top-ink);b
 .topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));max-width:1240px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0}
 .brand svg{width:32px;height:32px;flex:none}
-h1{font-size:1.3rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1{font-size:calc(20.8px*var(--k));font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ibtn{width:44px;height:44px;padding:0;border-radius:50%;flex:none}
 .ibtn svg{width:22px;height:22px}
 .ibtn .lbl{display:none}
@@ -85,7 +85,7 @@ h1{font-size:1.3rem;font-weight:800;white-space:nowrap;overflow:hidden;text-over
 .tabs a[aria-current=true]{color:var(--on-ink);background:var(--on)}
 @media (min-width:1000px){header{position:sticky;top:0}.tabs{display:flex;gap:2px;margin:0 8px 0 auto}.brand{margin-right:0}.bnav{display:none}body{padding-bottom:0}}
 section[id],main[id],#log{scroll-margin-top:calc(var(--hdr) + 8px)}
-.intro{margin:0 auto;padding:14px 16px 0;max-width:1240px;color:var(--mut);font-size:1rem}
+.intro{margin:0 auto;padding:14px 16px 0;max-width:1240px;color:var(--mut);font-size:calc(17px*var(--k))}
 .intro p{margin:0;max-width:62ch}
 
 /* simulation: on a phone the scene stays pinned at the top while the controls scroll beneath it */
@@ -266,7 +266,7 @@ footer{color:var(--mut);font-size:calc(16px*var(--k))}
 @media (min-width:521px){.ibtn.lab{width:auto;padding:0 14px;border-radius:22px}.ibtn .lbl{display:inline}}
 @media (min-width:600px){
  .band{padding:32px max(4vw,24px)}
- h1{font-size:1.4rem}
+ h1{font-size:calc(22.4px*var(--k))}
  .intro{padding:18px max(4vw,24px) 0}
  .bar{display:flex;flex-wrap:wrap;align-items:center}
  .bar .day{order:0;margin-left:auto;grid-column:auto}
