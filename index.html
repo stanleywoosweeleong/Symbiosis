@@ -2088,7 +2088,7 @@ $('#brand h1').innerHTML='<span class="tl"></span><span class="ts"></span>';
 $('#brand .tl').textContent=TITLE[LANG][0];$('#brand .ts').textContent=TITLE[LANG][1];
 // header title: measured, so it never ends in "..." at any screen width, zoom or Aa size
 function fitTitle(){const h=$('#brand h1'),ts=$('#brand .ts'),f=TITLE[LANG];h.classList.remove('short');for(let i=1;i<f.length&&h.scrollWidth>h.clientWidth;i++){ts.textContent=f[i];h.classList.add('short')}}
-addEventListener('resize',()=>requestAnimationFrame(fitTitle));if(window.ResizeObserver)new ResizeObserver(()=>fitTitle()).observe($('.topbar'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
+addEventListener('resize',()=>{fitTitle();requestAnimationFrame(fitTitle);setTimeout(fitTitle,150)});if(window.ResizeObserver)new ResizeObserver(()=>fitTitle()).observe($('.topbar'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
 $('#langbtn').textContent=LSHORT[LANG];
 $('#langbtn').setAttribute('aria-label',TL('语言：中文','Language: English','Bahasa: Malay'));
 function showLangPick(on){$('#langpick').hidden=!on;pageParts().concat([$('#bnav')]).forEach(e=>e.inert=on)}

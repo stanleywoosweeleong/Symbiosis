@@ -124,7 +124,8 @@ async function suite(run, BASE){
       var vp = page.viewportSize(), cut = [];
       for (var wi = 0; wi < WIDTHS.length; wi++){
         await page.setViewportSize({ width: WIDTHS[wi], height: vp.height }); await page.waitForTimeout(120);
-        var lw = await layout(); if (lw.clipped || lw.lines > 1){ var again = await page.evaluate(function(){ if (typeof fitTitle === 'function') fitTitle(); var h = document.querySelector('#brand h1'); return h.scrollWidth + '/' + h.clientWidth + '/' + h.className; }); cut.push(WIDTHS[wi] + 'px "' + lw.title + '" ' + lw.dbg + ' refit ' + again); }
+        await page.waitForFunction(function(){ var h = document.querySelector('#brand h1'); return h.scrollWidth <= h.clientWidth; }, null, { timeout: 2000 }).catch(function(){});
+        var lw = await layout(); if (lw.clipped || lw.lines > 1){ var again = await page.evaluate(function(){ var h = document.querySelector('#brand h1'); return h.scrollWidth + '/' + h.clientWidth + '/' + h.className; }); cut.push(WIDTHS[wi] + 'px "' + lw.title + '" ' + lw.dbg + ' refit ' + again); }
       }
       await page.setViewportSize(vp); await page.waitForTimeout(120);
       check(tag + 'title shown whole at 360 to 440 px', !cut.length, cut.join(' ; '));
