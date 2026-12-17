@@ -1179,9 +1179,9 @@ function okeyFit(){
  const ul=$('#okey'),b=$('#scur'),sn=$('#sname'),w=ul.clientWidth+'|'+document.documentElement.className;if(!ul.clientWidth||w==okeyW)return;okeyW=w;
  const was=sn.textContent;b.style.minHeight='';let h=0;SORD.forEach(i=>{sn.textContent=PRESETS[i][0];h=Math.max(h,b.offsetHeight)});sn.textContent=was;b.style.minHeight=h+'px';
  const NM={root:'Root',myco:'Fungal hyphae',rhiz:'Rhizobia nodule',bact:'Bacteria, enlarged',path:'Root rot spores, enlarged',lockP:'Phosphate locked in the soil',al:'Root tips hurt by aluminium',burn:'Root tips burnt by too much fertiliser',leach:'Nitrogen washing down past the roots',aph:'Aphids on soft, lush shoots'};
- /* room for the root, three partners and two warnings: the most any scenario shows at once */
- const by=a=>a.sort((x,y)=>tt(NM[y]).length-tt(NM[x]).length),warn=by(['lockP','al','burn','leach','aph']).slice(0,2),pt=by(['myco','rhiz','bact','path']).slice(0,3);
- ul.style.minHeight='';ul.innerHTML=['root',...pt,...warn].map(k=>`<li><svg viewBox="-6 -6 12 12"></svg><span>${tt(NM[k])}</span></li>`).join('');
+ /* room for the root, all four partners and the two longest warnings: no scenario shows more than two warnings at once */
+ const warn=['lockP','al','burn','leach','aph'].sort((x,y)=>tt(NM[y]).length-tt(NM[x]).length).slice(0,2);
+ ul.style.minHeight='';ul.innerHTML=['root','myco','rhiz','bact','path',...warn].map(k=>`<li><svg viewBox="-6 -6 12 12"></svg><span>${tt(NM[k])}</span></li>`).join('');
  ul.style.minHeight=ul.offsetHeight+'px';okeyK='';okey()}
 let okeyRaf=0;if(window.ResizeObserver)new ResizeObserver(()=>{cancelAnimationFrame(okeyRaf);okeyRaf=requestAnimationFrame(okeyFit)}).observe($('.under'));
 function okey(){
