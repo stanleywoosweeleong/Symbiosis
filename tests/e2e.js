@@ -87,7 +87,7 @@ async function suite(run, BASE){
       var hdr = document.querySelector('header').getBoundingClientRect();
       var btns = ['#fsbtn', '#langbtn', '#themeBtn'].map(function(s){ var r = document.querySelector(s).getBoundingClientRect(); return r.right <= W + 1 && r.width > 0; });
       return { sw: document.documentElement.scrollWidth, W: W, worst: worst.slice(0, 3).map(function(x){ return Math.round(x[0]) + ' ' + x[1]; }).join(' ; '),
-        lines: Math.round(vis.getBoundingClientRect().height / lh), title: vis.textContent, clipped: h1.scrollWidth > h1.clientWidth, hdr: Math.round(hdr.height), btns: btns.every(Boolean),
+        lines: Math.round(vis.getBoundingClientRect().height / lh), title: vis.textContent, clipped: h1.scrollWidth > h1.clientWidth, dbg: [W, h1.scrollWidth, h1.clientWidth, h1.className, Math.round(document.querySelector('.topbar').getBoundingClientRect().width)].join('/'), hdr: Math.round(hdr.height), btns: btns.every(Boolean),
         bodyPx: parseFloat(getComputedStyle(document.querySelector('.intro p') || document.body).fontSize) };
     });
   }
@@ -124,7 +124,7 @@ async function suite(run, BASE){
       var vp = page.viewportSize(), cut = [];
       for (var wi = 0; wi < WIDTHS.length; wi++){
         await page.setViewportSize({ width: WIDTHS[wi], height: vp.height }); await page.waitForTimeout(120);
-        var lw = await layout(); if (lw.clipped || lw.lines > 1) cut.push(WIDTHS[wi] + 'px "' + lw.title + '"');
+        var lw = await layout(); if (lw.clipped || lw.lines > 1){ var again = await page.evaluate(function(){ if (typeof fitTitle === 'function') fitTitle(); var h = document.querySelector('#brand h1'); return h.scrollWidth + '/' + h.clientWidth + '/' + h.className; }); cut.push(WIDTHS[wi] + 'px "' + lw.title + '" ' + lw.dbg + ' refit ' + again); }
       }
       await page.setViewportSize(vp); await page.waitForTimeout(120);
       check(tag + 'title shown whole at 360 to 440 px', !cut.length, cut.join(' ; '));
