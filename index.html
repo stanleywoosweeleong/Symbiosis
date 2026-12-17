@@ -2422,7 +2422,7 @@ function thumb(c){const g=c.getContext('2d');g.drawImage(cv,0,0,cv.width,cv.heig
 function keepRun(){
  if(ff>0||!runS0||Date.now()-runAt<2000)return;
  const c=document.createElement('canvas');c.width=240;c.height=182;let img='';try{thumb(c);img=c.toDataURL('image/jpeg',.72)}catch(e){return}
- const r={s:curScen==null?-1:curScen,c:runCh(),b:Math.round(P.bio),l:P.bio>=99.5?'full':limKey,img};
+ const r={s:curScen==null?-1:curScen,c:runCh(),b:Math.round(P.bio),d:dayNum(),l:P.bio>=99.5?'full':limKey,img};
  const o=runs[0];if(o&&o.s==r.s&&JSON.stringify(o.c)==JSON.stringify(r.c)&&Math.abs(o.b-r.b)<1)runs.shift();
  runs.unshift(r);runs=runs.slice(0,3);try{localStorage.setItem(RUNK,JSON.stringify(runs))}catch(e){}
  renderRuns();
@@ -2430,17 +2430,18 @@ function keepRun(){
 function card(now,r,best){const ch=now?'':chText(r.c);
  return `<li class="${best?'best':''}"${now?' id="rnow"':''}><div class="pic">${now?'<canvas width="240" height="182" aria-hidden="true"></canvas>':`<img alt="" src="${r.img}">`}${now?`<span class="tag">${tt('Now')}</span>`:''}</div>`+
   `<div class="rt"><b class="rsz"><span class="rb">${now?'':r.b}</span><small translate="no">/ 100</small></b><i class="gbar" aria-hidden="true"><i style="width:${now?0:r.b}%"></i></i>`+
-  `<span class="rbest"${best?'':' hidden'}>${tt('Biggest')}</span><span class="rn">${esc(now?runName(curScen):runName(r.s))}</span><span class="rc"${ch?'':' hidden'}>${esc(ch)}</span><span class="rl">${now?'':esc(limText(r.l))}</span></div></li>`}
+  `<span class="rbest"${best?'':' hidden'}>${tt('Biggest')}</span><span class="rn">${esc(now?runName(curScen):runName(r.s))}</span><span class="rc"${ch?'':' hidden'}>${esc(ch)}</span><span class="rd">${now||!isFinite(r.d)?'':esc(tt('Day {a}',{a:r.d}))}</span><span class="rl">${now?'':esc(limText(r.l))}</span></div></li>`}
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
 function renderRuns(){$('#rhint').hidden=runs.length>0;$('#runl').innerHTML=card(1)+runs.map(r=>card(0,r)).join('');nowRun()}
 function nowRun(){const li=$('#rnow');if(!li||!P)return;const b=Math.round(P.bio),ch=runS0?chText(runCh()):'';
  li.querySelector('.rb').textContent=b;li.querySelector('.gbar i').style.width=cl(P.bio/100)*100+'%';
- li.querySelector('.rn').textContent=runName(curScen);const rc=li.querySelector('.rc');rc.textContent=ch;rc.hidden=!ch;
+ li.querySelector('.rn').textContent=runName(curScen);li.querySelector('.rd').textContent=tt('Day {a}',{a:dayNum()});const rc=li.querySelector('.rc');rc.textContent=ch;rc.hidden=!ch;
  li.querySelector('.rl').textContent=limText(P.bio>=99.5?'full':limKey);thumb(li.querySelector('canvas'));
  // the biggest of the runs shown gets a green frame
  const all=[b].concat(runs.map(r=>r.b)),top=Math.max(...all),lis=[...$('#runl').children];
  lis.forEach((x,j)=>{const on=runs.length>0&&all[j]==top;x.classList.toggle('best',on);x.querySelector('.rbest').hidden=!on})}
-runStart();renderRuns();
+// the app opens on Living soil grown in like every other scenario, so the first run compares fairly
+preset(0);renderRuns();
 addEventListener('pagehide',keepRun);
 
 // ---------- sources ----------
