@@ -107,9 +107,10 @@ async function suite(run, BASE){
       if (lr.top < sc.bottom - 0.5 || lr.top > sc.bottom + 16) bad.push('name not right below the picture (' + Math.round(lr.top - sc.bottom) + 'px)');
       if (lr.right < w.right - 1 || lr.left < 0 || lr.right > window.innerWidth) bad.push('name not under the wheel or off screen');
       if (l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1) bad.push('name cut off');
-      /* no empty space: the keys start beside the name, never overlap it, and the two keys sit close together */
+      /* the name has its own strip across the picture and wheel; the keys sit below it, never overlap it, and the two keys sit close together */
       var ks = [].slice.call(document.querySelectorAll('#pkey li, #okey li')), pk = document.querySelectorAll('#pkey li'), ok = document.querySelector('#okey li');
-      if (ks.length && ks[0].getBoundingClientRect().top > lr.bottom) bad.push('keys start below the name, leaving space beside it');
+      if (lr.left > sc.left + 1) bad.push('name strip does not start under the picture');
+      if (ks.length && ks[0].getBoundingClientRect().top < lr.bottom - 0.5) bad.push('keys start beside the name instead of below it');
       ks.forEach(function(k){ var r = k.getBoundingClientRect();
         if (r.right > lr.left + 0.5 && r.left < lr.right - 0.5 && r.bottom > lr.top + 0.5 && r.top < lr.bottom - 0.5) bad.push('key "' + k.textContent + '" overlaps the name');
         if (r.right > window.innerWidth) bad.push('key "' + k.textContent + '" off screen'); });
@@ -147,7 +148,7 @@ async function suite(run, BASE){
       check(tag + 'title on one line, header buttons on screen', lay.lines <= 1 && lay.btns, lay.title + ' lines ' + lay.lines + ' header ' + lay.hdr + 'px');
       if (s === 0) check(tag + 'body text at least 17px', lay.bodyPx >= 17, lay.bodyPx);
       /* the title never ends in "..." on phones from 360 to 440 wide (iPhone SE to Pro Max) */
-      var vp = page.viewportSize(), cut = [], wfit = [];
+      var vp = page.viewportSize(), cut = [], wfit = [], pt0 = 0;
       for (var wi = 0; wi < WIDTHS.length; wi++){
         await page.setViewportSize({ width: WIDTHS[wi], height: vp.height }); await page.waitForTimeout(120);
         for (var sk = 0; sk < ([360, 390, 440].indexOf(WIDTHS[wi]) >= 0 ? 16 : 1); sk += 1){ /* every scenario name, the longest included */
@@ -155,13 +156,15 @@ async function suite(run, BASE){
           await page.waitForFunction(function(n){ return document.querySelector('#swheel').getAttribute('aria-valuenow') === String(n); }, sk + 1, { timeout: 3000 }).catch(function(){});
           await page.waitForTimeout(sk ? 40 : 120);
           var wf = await wheelFit(); if (wf) wfit.push(WIDTHS[wi] + 'px #' + (sk + 1) + ': ' + wf);
+          var pt = await page.evaluate(function(){ return Math.round(document.querySelector('#play').getBoundingClientRect().top + window.scrollY); });
+          if (!sk) pt0 = pt; else if (Math.abs(pt - pt0) > 1) wfit.push(WIDTHS[wi] + 'px #' + (sk + 1) + ': buttons below the picture moved ' + (pt - pt0) + 'px when the scenario changed');
         }
         await page.waitForFunction(function(){ var h = document.querySelector('#brand h1'); return h.scrollWidth <= h.clientWidth; }, null, { timeout: 2000 }).catch(function(){});
         var lw = await layout(); if (lw.clipped || lw.lines > 1){ var again = await page.evaluate(function(){ var h = document.querySelector('#brand h1'); return h.scrollWidth + '/' + h.clientWidth + '/' + h.className; }); cut.push(WIDTHS[wi] + 'px "' + lw.title + '" ' + lw.dbg + ' refit ' + again); }
       }
       await page.setViewportSize(vp); await page.waitForTimeout(120);
       check(tag + 'title shown whole at 360 to 440 px', !cut.length, cut.join(' ; '));
-      check('11 ' + L + ' text size ' + (s + 1) + ': scenario wheel beside the picture and name fit at 360 to 440 px', !wfit.length, wfit.slice(0, 4).join(' ; '));
+      check('11 ' + L + ' text size ' + (s + 1) + ': scenario wheel beside the picture, name fits and nothing below moves at 360 to 440 px', !wfit.length, wfit.slice(0, 4).join(' ; '));
       await page.click('#fsbtn');
     }
   }

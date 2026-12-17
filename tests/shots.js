@@ -9,7 +9,7 @@ srv.listen(0,async function(){var B='http://127.0.0.1:'+srv.address().port+'/Sym
   var vw=page.viewportSize();var buf=await page.screenshot({type:'jpeg',quality:50,fullPage:true,clip:{x:0,y:Math.max(0,r[0]-6),width:vw.width,height:r[1]-r[0]+12}});
   var s=buf.toString('base64');for(var i=0;i<s.length;i+=8000)console.log('SHOT'+name+' '+s.slice(i,i+8000));}
 
- for(var [lang,fs_,mode] of [['zh',0,'wheel'],['ms',2,'wheel'],['zh',0,'card'],['en',0,'card'],['zh',0,'chart'],['en',2,'chart'],['zh',0,'c3']]){
+ for(var [lang,fs_,mode] of [['zh',0,'wheel'],['ms',2,'wheel'],['zh',0,'card'],['en',0,'card'],['zh',0,'chart'],['en',2,'chart'],['zh',0,'c3'],['en',0,'mic'],['zh',0,'scn']]){
   var c=await b.newContext(d);await c.addInitScript(function(a){localStorage.setItem('rsl-lang',a[0]);localStorage.setItem('rsl-fs',String(a[1]))},[lang,fs_]);var page=await c.newPage();
   page.on('pageerror',e=>console.log('PAGEERR '+e.message));
   await page.goto(B);await page.waitForTimeout(1200);var name=lang+fs_+mode;
@@ -19,6 +19,8 @@ srv.listen(0,async function(){var B='http://127.0.0.1:'+srv.address().port+'/Sym
     await page.evaluate(()=>window.__ev("S.tex='loam';for(let i=0;i<DAYL*9;i++)step();panel()"));await page.waitForTimeout(300);await grab(page,name+'b','.big','#msg');}
   else if(mode=='chart'){await page.evaluate(()=>window.__ev("S.run=false;S.temp=37;S.rain=.12;for(let i=0;i<DAYL*2;i++)step();syncUI&&syncUI();panel()"));await page.locator('#lrc').scrollIntoViewIfNeeded();await page.waitForTimeout(500);await grab(page,name,'#ppfd','#lkey');
     await page.evaluate(()=>window.__ev("S.temp=26;S.rain=.6;for(let i=0;i<DAYL*2;i++)step();panel()"));await page.waitForTimeout(300);await grab(page,name+'b','#ppfd','#lkey');}
+  else if(mode=='mic'){await page.locator('#micro').scrollIntoViewIfNeeded();for(var m of ['arb','nod','hair','tip']){await page.click('[data-m="'+m+'"]');await page.waitForTimeout(2500);await grab(page,name+m,'#mcv','#msc');}}
+  else if(mode=='scn'){await page.evaluate(()=>window.__ev("for(let i=0;i<DAYL*6;i++)step()"));await page.waitForTimeout(1500);await grab(page,name,'.scene-wrap','#okey');}
   else{await page.locator('#micro').scrollIntoViewIfNeeded();await page.click('[data-m="cec"]');await page.click('#m3d');await page.waitForTimeout(6000);await grab(page,name,'#m3','#mzh');}
   await c.close();}
  await b.close();srv.close();process.exit(0);});
