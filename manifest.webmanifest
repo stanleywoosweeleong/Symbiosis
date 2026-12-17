@@ -46,5 +46,21 @@
       "purpose": "any"
     }
   ],
-  "dir": "ltr"
+  "dir": "ltr",
+  "screenshots": [
+    {
+      "src": "screenshots/root-symbiosis-phone.jpg",
+      "sizes": "824x1784",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "根系共生实验室：活土里的根、真菌和细菌 · Living soil: roots, fungi and bacteria"
+    },
+    {
+      "src": "screenshots/root-symbiosis-wide.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "根系共生实验室：模拟和光照曲线 · The simulation and the light curve"
+    }
+  ]
 }
