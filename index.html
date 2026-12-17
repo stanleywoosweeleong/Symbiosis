@@ -2440,8 +2440,7 @@ function nowRun(){const li=$('#rnow');if(!li||!P)return;const b=Math.round(P.bio
  // the biggest of the runs shown gets a green frame
  const all=[b].concat(runs.map(r=>r.b)),top=Math.max(...all),lis=[...$('#runl').children];
  lis.forEach((x,j)=>{const on=runs.length>0&&all[j]==top;x.classList.toggle('best',on);x.querySelector('.rbest').hidden=!on})}
-// the app opens on Living soil grown in like every other scenario, so the first run compares fairly
-preset(0);renderRuns();
+runStart();
 addEventListener('pagehide',keepRun);
 
 // ---------- sources ----------
@@ -2496,6 +2495,8 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 reset();syncUI();resize();requestAnimationFrame(loop);
+// the app opens on Living soil grown in like every other scenario, so the first run compares fairly
+preset(0);renderRuns();
 
 // ---------- language, text size, sharing, install, offline ----------
 const APPURL='https://stanleywoosweeleong.github.io/Symbiosis/';
