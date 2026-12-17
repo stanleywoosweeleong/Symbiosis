@@ -107,6 +107,13 @@ async function suite(run, BASE){
       if (lr.top < sc.bottom - 0.5 || lr.top > sc.bottom + 16) bad.push('name not right below the picture (' + Math.round(lr.top - sc.bottom) + 'px)');
       if (lr.right < w.right - 1 || lr.left < 0 || lr.right > window.innerWidth) bad.push('name not under the wheel or off screen');
       if (l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1) bad.push('name cut off');
+      /* no empty space: the keys start beside the name, never overlap it, and the two keys sit close together */
+      var ks = [].slice.call(document.querySelectorAll('#pkey li, #okey li')), pk = document.querySelectorAll('#pkey li'), ok = document.querySelector('#okey li');
+      if (ks.length && ks[0].getBoundingClientRect().top > lr.bottom) bad.push('keys start below the name, leaving space beside it');
+      ks.forEach(function(k){ var r = k.getBoundingClientRect();
+        if (r.right > lr.left + 0.5 && r.left < lr.right - 0.5 && r.bottom > lr.top + 0.5 && r.top < lr.bottom - 0.5) bad.push('key "' + k.textContent + '" overlaps the name');
+        if (r.right > window.innerWidth) bad.push('key "' + k.textContent + '" off screen'); });
+      if (pk.length && ok && ok.getBoundingClientRect().top - pk[pk.length - 1].getBoundingClientRect().bottom > 14) bad.push('gap between the two keys ' + Math.round(ok.getBoundingClientRect().top - pk[pk.length - 1].getBoundingClientRect().bottom) + 'px');
       return bad.length ? bad.join(', ') + ' [' + Math.round(sc.width) + 'px "' + l.textContent + '"]' : '';
     });
   }

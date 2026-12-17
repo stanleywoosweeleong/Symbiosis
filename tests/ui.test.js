@@ -134,7 +134,7 @@ var TITLES = { zh: '根系共生实验室', en: 'Root symbiosis lab', ms: 'Makma
   /* the scenario wheel beside the picture, on its right */
   var wh = r.$('#swheel');
   check('no scenario button above the scene', !d.querySelector('#scur + .scene-wrap') && !d.querySelector('.spick') && !/Change/.test(r.text('#scur')));
-  check('wheel sits beside the scene, the name right below it', !!d.querySelector('.scene-wrap .swbox #swheel') && !!d.querySelector('.scene-wrap + #scur #sname'));
+  check('wheel sits beside the scene, the name right below it', !!d.querySelector('.scene-wrap .swbox #swheel') && !!d.querySelector('.scene-wrap + .under #scur #sname'));
   check('wheel is a slider numbered 1 to 16', wh.getAttribute('role') === 'slider' && wh.getAttribute('aria-valuemax') === '16' && d.querySelectorAll('#swdrum span').length === 16 && wh.tabIndex === 0);
   var listNums = [].map.call(d.querySelectorAll('#slist button[data-i]'), function(b){ return b.dataset.i; });
   var nowName = r.text('#sname'), nowNum = +wh.getAttribute('aria-valuenow');
