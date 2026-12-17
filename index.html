@@ -310,8 +310,8 @@ footer{color:var(--mut);font-size:calc(16px*var(--k))}
 /* text size: the Aa button steps every font size by --k */
 :root{--k:1}html.fs1{--k:1.12}html.fs2{--k:1.25}
 .ibtn.txt{font-size:16px;font-weight:800}
-h1 .ts{display:none}
-@media (max-width:429px){h1 .tl{display:none}h1 .ts{display:inline}}
+/* the header title: the full name when it fits, else the longest shorter name that does (fitTitle) */
+h1 .ts{display:none}h1.short .tl{display:none}h1.short .ts{display:inline}
 #langpick{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;gap:14px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
 #langpick[hidden]{display:none}
 #langpick img{width:96px;height:96px;border-radius:20px}
@@ -2082,10 +2082,13 @@ reset();syncUI();resize();requestAnimationFrame(loop);
 
 // ---------- language, text size, sharing, install, offline ----------
 const APPURL='https://stanleywoosweeleong.github.io/Symbiosis/';
-const TITLE={zh:['根系共生实验室','根系共生实验室'],en:['Root symbiosis lab','Root lab'],ms:['Makmal Simbiosis Akar','Makmal Akar']};
+const TITLE={zh:['根系共生实验室','根系共生'],en:['Root symbiosis lab','Root symbiosis','Root lab'],ms:['Makmal Simbiosis Akar','Simbiosis Akar','Simbiosis']};
 document.title=TITLE[LANG][0];
 $('#brand h1').innerHTML='<span class="tl"></span><span class="ts"></span>';
 $('#brand .tl').textContent=TITLE[LANG][0];$('#brand .ts').textContent=TITLE[LANG][1];
+// header title: measured, so it never ends in "..." at any screen width, zoom or Aa size
+function fitTitle(){const h=$('#brand h1'),ts=$('#brand .ts'),f=TITLE[LANG];h.classList.remove('short');for(let i=1;i<f.length&&h.scrollWidth>h.clientWidth;i++){ts.textContent=f[i];h.classList.add('short')}}
+addEventListener('resize',fitTitle);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
 $('#langbtn').textContent=LSHORT[LANG];
 $('#langbtn').setAttribute('aria-label',TL('语言：中文','Language: English','Bahasa: Malay'));
 function showLangPick(on){$('#langpick').hidden=!on;pageParts().concat([$('#bnav')]).forEach(e=>e.inert=on)}
@@ -2101,9 +2104,9 @@ if(FIRST_LAUNCH){showLangPick(true);$('#langpick').focus()}
 // text size: Aa steps through three sizes; the pick is remembered
 const FS=['','fs1','fs2'];let fsNow=0;try{fsNow=+localStorage.getItem('rsl-fs')||0}catch(e){}if(!(fsNow>=0&&fsNow<=2))fsNow=0;
 function applyFs(){document.documentElement.classList.remove('fs1','fs2');if(FS[fsNow])document.documentElement.classList.add(FS[fsNow])}
-applyFs();
+applyFs();fitTitle();
 $('#fsbtn').setAttribute('aria-label',TL('文字大小','Text size','Saiz teks'));
-$('#fsbtn').onclick=()=>{fsNow=(fsNow+1)%3;try{localStorage.setItem('rsl-fs',String(fsNow))}catch(e){}applyFs();resize()};
+$('#fsbtn').onclick=()=>{fsNow=(fsNow+1)%3;try{localStorage.setItem('rsl-fs',String(fsNow))}catch(e){}applyFs();resize();fitTitle()};
 
 // share box: QR code, WhatsApp, copy link, Woo Brothers
 const shareDefault=()=>TL('根系共生实验室：看植物怎样用糖和土里的真菌、细菌交换水和养分。有模拟、显微镜、挑战和测验，离线也能用。',

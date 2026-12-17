@@ -4,7 +4,7 @@ An interactive simulation of a plant, its roots, the soil and its microbes: myco
 
 Open `index.html` in a browser, or use it at https://stanleywoosweeleong.github.io/Symbiosis/. No build step.
 
-**Three languages.** 中文 (the default), English and Malay. On first launch the app shows its title and three buttons; the pick is kept (`rsl-lang`) and the 2-character button in the top bar (中文 / EN / BM) shows the language in use and switches to the next. Every text is looked up by its English wording in the Chinese and Malay word lists (`DICT` in `index.html`); `tests/i18n.test.js` fails if any English text has no entry.
+**Three languages.** 中文 (the default), English and Malay. On first launch the app shows its title and three buttons; the pick is kept (`rsl-lang`) and the 2-character button in the top bar (中文 / EN / BM) shows the language in use and switches to the next. Every text is looked up by its English wording in the Chinese and Malay word lists (`DICT` in `index.html`); `tests/i18n.test.js` fails if any English text has no entry. The top-bar title is the full name when it fits and otherwise the longest short name that does (根系共生, Root symbiosis or Root lab, Simbiosis Akar or Simbiosis), checked on every resize and Aa change so it never ends in "...". The tab title, install name and share preview keep the full name.
 
 **Easy to read.** Body text is 17 px, medium weight, dark ink on a paper-white background, nothing under 16 px. The **Aa** button in the top bar steps through three text sizes and remembers the pick (`rsl-fs`). System fonts only, so nothing is fetched from font servers.
 

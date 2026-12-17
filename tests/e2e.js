@@ -8,7 +8,7 @@
     2 reopen with no network            3 reopen after closing the browser, offline
     4 a new version: the "new version" toast, and the reload shows it
     5 an update cut off part-way keeps the whole old version
-    6 all three languages: header on one line, nothing wider than the screen
+    6 all three languages: header on one line, title never cut off, nothing wider than the screen
     7 the larger-text button at every size, in every language
     8 the 3D microscope loads three.js from the saved copy
     9 sharing and install steps        10 broken saved data
@@ -87,7 +87,7 @@ async function suite(run, BASE){
       var hdr = document.querySelector('header').getBoundingClientRect();
       var btns = ['#fsbtn', '#langbtn', '#themeBtn'].map(function(s){ var r = document.querySelector(s).getBoundingClientRect(); return r.right <= W + 1 && r.width > 0; });
       return { sw: document.documentElement.scrollWidth, W: W, worst: worst.slice(0, 3).map(function(x){ return Math.round(x[0]) + ' ' + x[1]; }).join(' ; '),
-        lines: Math.round(vis.getBoundingClientRect().height / lh), title: vis.textContent, hdr: Math.round(hdr.height), btns: btns.every(Boolean),
+        lines: Math.round(vis.getBoundingClientRect().height / lh), title: vis.textContent, clipped: h1.scrollWidth > h1.clientWidth, hdr: Math.round(hdr.height), btns: btns.every(Boolean),
         bodyPx: parseFloat(getComputedStyle(document.querySelector('.intro p') || document.body).fontSize) };
     });
   }
@@ -107,6 +107,7 @@ async function suite(run, BASE){
 
   /* 6 + 7. every language, every text size: header on one line, nothing wider than the screen */
   var order = [['zh', '中文'], ['en', 'EN'], ['ms', 'BM']];
+  var WIDTHS = [360, 375, 390, 402, 430, 440];
   for (var i = 0; i < order.length; i++){
     if (i){ await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#langbtn')]); }
     var L = order[i][0];
@@ -119,6 +120,14 @@ async function suite(run, BASE){
       check(tag + 'nothing wider than the screen', lay.sw <= lay.W + 1, lay.sw + '>' + lay.W + ' [' + lay.worst + ']');
       check(tag + 'title on one line, header buttons on screen', lay.lines <= 1 && lay.btns, lay.title + ' lines ' + lay.lines + ' header ' + lay.hdr + 'px');
       if (s === 0) check(tag + 'body text at least 17px', lay.bodyPx >= 17, lay.bodyPx);
+      /* the title never ends in "..." on phones from 360 to 440 wide (iPhone SE to Pro Max) */
+      var vp = page.viewportSize(), cut = [];
+      for (var wi = 0; wi < WIDTHS.length; wi++){
+        await page.setViewportSize({ width: WIDTHS[wi], height: vp.height }); await page.waitForTimeout(120);
+        var lw = await layout(); if (lw.clipped || lw.lines > 1) cut.push(WIDTHS[wi] + 'px "' + lw.title + '"');
+      }
+      await page.setViewportSize(vp); await page.waitForTimeout(120);
+      check(tag + 'title shown whole at 360 to 440 px', !cut.length, cut.join(' ; '));
       await page.click('#fsbtn');
     }
   }
