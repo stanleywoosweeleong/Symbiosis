@@ -224,8 +224,13 @@ async function suite(run, BASE){
     await page.click('#mreset'); await page.waitForTimeout(150);
   }
   await page.click('[data-m="cec"]'); await page.waitForTimeout(600);
-  var ce = await page.evaluate(function(){ return { dis: document.querySelector('#m3d').disabled, vis: !document.querySelector('#mcv').hidden, h: document.querySelector('#mh').textContent, g: document.querySelector('#mguide h4').textContent }; });
-  check('12 CEC drawing shown, 3D button off for it', ce.dis && ce.vis && /CEC/.test(ce.h), JSON.stringify(ce));
+  var ce = await page.evaluate(function(){ return { vis: !document.querySelector('#mcv').hidden, h: document.querySelector('#mh').textContent, g: document.querySelector('#mguide h4').textContent }; });
+  check('12 CEC drawing shown', ce.vis && /CEC/.test(ce.h), JSON.stringify(ce));
+  await page.click('#m3d');
+  var ce3 = await page.waitForFunction(function(){ return window.THREE && !document.querySelector('#m3').hidden && document.querySelector('#m3 canvas') && document.querySelector('#m3d').classList.contains('on'); }, null, { timeout: 10000 }).then(function(){ return true; }, function(){ return false; });
+  await page.waitForTimeout(800);
+  check('12 CEC has a 3D view that loads', ce3 && !errs.length, errs.slice(-2).join(' | '));
+  await page.click('#m3d'); await page.waitForTimeout(200);
   await page.click('[data-m="hair"]'); await page.waitForTimeout(150);
   await page.click('#scur');
   check('11 tapping the scenario name opens the list of 16', await page.isVisible('#scenDlg') && (await page.locator('#slist button[data-i]').count()) === 16);

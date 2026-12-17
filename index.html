@@ -1632,7 +1632,7 @@ function mtext(){
  const d=MTX[mScene];$('#mh').textContent=d.h;$('#msc').textContent=d.sc;$('#mp').textContent=d.p;
  $('#mul').innerHTML=d.li.map(([c])=>RSW[c]?`<li><svg class="rsw" viewBox="0 0 24 12" aria-hidden="true">${RSW[c]}</svg><span></span></li>`:`<li><i style="background:${COL[c]}"></i><span></span></li>`).join('');
  $('#mul').querySelectorAll('span').forEach((e,i)=>e.textContent=d.li[i][1]);
- document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==mScene));$('#m3d').disabled=mScene=='cec';
+ document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==mScene));
  mlive();mguide();
 }
 function mlive(){
@@ -1646,8 +1646,8 @@ else if(mScene=='cec')t=tt('Soil pH in the simulation is {a}. ',{a:S.ph.toFixed(
  else t=S.rhiz?tt('In the simulation now: nodules are at {a}% strength.',{a:Math.round(lv.rhiz*100)})+(soilN>90?tt(' Soil nitrate is high, so the plant is cutting back on them.'):''):tt('Rhizobia are switched off in the simulation, so the nodule is idle.');
  $('#mlive').textContent=t;
 }
-function openMicro(k){mScene=k;mp=[];mvReset();if(k=='cec'&&m3on)set3(false);mtext();if(m3on&&window.THREE)build3();$('#micro').scrollIntoView({behavior:reduce?'auto':'smooth'})}
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mScene=b.dataset.m;mp=[];mvReset();if(mScene=='cec'&&m3on)set3(false);mtext();if(m3on&&window.THREE)build3()});
+function openMicro(k){mScene=k;mp=[];mvReset();mtext();if(m3on&&window.THREE)build3();$('#micro').scrollIntoView({behavior:reduce?'auto':'smooth'})}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mScene=b.dataset.m;mp=[];mvReset();mtext();if(m3on&&window.THREE)build3()});
 const mio=new IntersectionObserver(e=>{mVis=e[0].isIntersecting});mio.observe($('#micro'));
 function mresize(){const w=mcv.clientWidth,dpr=devicePixelRatio||1;mcv.width=Math.round(w*dpr);mcv.height=Math.round(w*MH/MW*dpr)}
 const mro=new ResizeObserver(mresize);mro.observe(mcv);
@@ -2125,6 +2125,46 @@ function build3x(g){
    if(rnd()<.12)p3('S',[V3(1+rnd()*2.5,(rnd()-.5)*2,(rnd()-.5)*2),V3(2+rnd()*4,(rnd()-.5)*7,(rnd()-.5)*7)],.03);
    if(rnd()<(S.path?.05:.006)){const d=rdir();const st=d.clone().multiplyScalar(16),killed=rnd()<Math.min(.9,kb*.8);
     p3('O',killed?[st,st.clone().lerp(V3(3,0,0),.6+rnd()*.25)]:[st,V3(3.2,(rnd()-.5)*1.5,(rnd()-.5)*1.5)],.07)}};
+ }else if(mScene=='cec'){
+  // two clay or humus particles: left in pH 6.5 soil, right in pH 4.8 soil (a drawing: ions are far too small to see)
+  const TX={},tex=t=>{if(TX[t])return TX[t];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),[lab,bg,fg]=CEI[t];
+    x.fillStyle=bg;x.beginPath();x.arc(64,64,58,0,7);x.fill();x.lineWidth=t=='Al'?10:5;x.strokeStyle=t=='Al'?'#e0503c':'rgba(20,30,28,.6)';x.stroke();
+    x.fillStyle=fg;x.font=`800 ${lab.length>3?36:44}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(lab,64,68);
+    return TX[t]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)})};
+  const R3=t=>t=='H'?.9:t=='Al'?1.45:1.3,ion=(t,p)=>{const s=new THREE.Sprite(tex(t));s.scale.setScalar(R3(t));s.position.copy(p);g.add(s);return s};
+  const tag=(txt,col,p)=>{const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.fillStyle=col;x.beginPath();x.roundRect(4,4,248,88,18);x.fill();
+    x.fillStyle='#fff';x.font='800 54px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,128,52);
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(4,1.5,1);s.position.copy(p);g.add(s)};
+  const clay=M3('#7a4f2c'),clay2=M3('#9b6a3f'),siteM=M3('#16201f'),minus=M3('#ffffff'),hairM=M3('#e6f0cf'),burnt=M3('#5a3a22');
+  const PP=[{cx:-8,ok:true,a:['Ca','Ca','K','Mg','Ca','NH4','Ca','Mg','Ca','K','Mg','Ca','NH4','Ca','H','Mg']},{cx:8,ok:false,a:['H','Al','H','Ca','Al','H','Al','H','Al','H','K','Al','H','Mg','Al','H']}];
+  PP.forEach(P=>{
+   [-.55,0,.55].forEach((y,i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(9,.46,6),i==1?clay2:clay);b.position.set(P.cx,y,0);g.add(b)});
+   P.tip=V3(P.cx-2.6,4.2,0);
+   g.add(rod3(V3(P.tip.x,12,0),P.tip,.6,hairM));const tp=new THREE.Mesh(new THREE.SphereGeometry(.6,16,12),P.ok?hairM:burnt);tp.position.copy(P.tip);g.add(tp);
+   tag(P.ok?'pH 6.5':'pH 4.8',P.ok?'#2f7d4a':'#b23a2e',V3(P.cx+2.2,6.2,0));
+   const cone=new THREE.Mesh(new THREE.ConeGeometry(1.6,2.4,24),M3(P.ok?'#4682aa':'#b23a2e',.28));cone.rotation.z=Math.PI;cone.position.set(P.cx,-8.5,0);g.add(cone);
+   P.sites=P.a.map((t,i)=>{const top=i<8,k=i%8,x=P.cx-3.15+(k%4)*2.1,z=k<4?-1.4:1.4,y=top?.85:-.85,pos=V3(x,top?2.05:-2.05,z);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),siteM);m.position.set(x,y,z);g.add(m);
+    const mi=new THREE.Mesh(new THREE.BoxGeometry(.3,.07,.07),minus);mi.position.set(x,y+(top?.27:-.27),z);g.add(mi);
+    g.add(rod3(V3(x,y,z),pos,.04,siteM));
+    return{t,pos,busy:0,sp:ion(t,pos)}});
+  });
+  const setS=(s,t)=>{s.t=t;s.sp.material=tex(t);s.sp.scale.setScalar(R3(t));s.busy=0};
+  const mv=(t,path,sp,end)=>{if(T3.parts.length>120)return;const m=ion(t,path[0]);T3.parts.push({t,m,path,j:1,sp,end})};
+  const nut=()=>['Ca','Ca','Mg','K','NH4'][Math.floor(rnd()*5)];
+  const down=(p,P)=>[p.clone(),V3(p.x+(p.x<P.cx?-1:1)*(5.2-Math.abs(p.x-P.cx)),p.y,p.z),V3(P.cx+(p.x<P.cx?-3:3),-9,p.z),V3(P.cx+(p.x<P.cx?-2.5:2.5),-15,p.z)];
+  const pick=(P,f)=>{const s=P.sites.filter(s=>!s.busy&&f(s));return s.length?s[Math.floor(rnd()*s.length)]:null};
+  T3.tick=()=>{
+   const L=PP[0],R=PP[1];let s;
+   // living side: the root gives H+ and takes the nutrient it frees; decaying organic matter tops the places back up
+   if(rnd()<.03&&(s=pick(L,s=>s.t!='H'))){s.busy=1;mv('H',[L.tip.clone(),s.pos.clone()],.09,()=>{const o=s.t;setS(s,'H');mv(o,[s.pos.clone(),L.tip.clone()],.09)})}
+   if(rnd()<.022&&(s=pick(L,s=>s.t=='H'))){s.busy=1;mv(nut(),[V3(L.cx+3+rnd()*2,12,(rnd()-.5)*4),s.pos.clone()],.08,()=>{const o=s.t;setS(s,nut());mv(o,down(s.pos,L),.07)})}
+   // acid side: aluminium takes the places, the freed nutrients and new fertiliser fall through with the rain
+   if(rnd()<.016&&(s=pick(R,s=>s.t!='H'&&s.t!='Al'))){s.busy=1;mv('Al',[V3(R.cx+6,s.pos.y,s.pos.z),s.pos.clone()],.07,()=>{const o=s.t;setS(s,'Al');mv(o,down(s.pos,R),.07)})}
+   else if(rnd()<.01&&(s=pick(R,s=>s.t=='H'))){s.busy=1;mv(nut(),[V3(s.pos.x,12,s.pos.z),s.pos.clone()],.08,()=>{const o=s.t;setS(s,nut());mv(o,down(s.pos,R),.07)})}
+   if(rnd()<.03){const x=R.cx-4+rnd()*8,z=(rnd()-.5)*5;mv(nut(),[V3(x,12,z),V3(x,3.4,z),V3(x<R.cx?R.cx-5.3:R.cx+5.3,0,z),V3(x<R.cx?R.cx-3:R.cx+3,-9,z),V3(x<R.cx?R.cx-2.5:R.cx+2.5,-15,z)],.08)}
+   if(rnd()<.015)mv('H',[R.tip.clone(),down(R.tip,R)[1],V3(R.tip.x-2,-15,0)],.06);
+  };
  }else{
   const sm=M3('#d9c08a',1,{flatShading:true});for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1.3+rnd()*.8,0),sm);m.position.copy(rdir().multiplyScalar(1.5+rnd()*3.5));m.rotation.set(rnd()*3,rnd()*3,0);g.add(m)}
   const sg=new THREE.SphereGeometry(1,12,10),stm=M3('#b99c75');for(let i=0;i<40;i++){const m=new THREE.Mesh(sg,stm);m.scale.setScalar(.35+rnd()*.3);m.position.copy(rdir().multiplyScalar(2+rnd()*4));g.add(m)}
@@ -2176,7 +2216,7 @@ function step3(){
 function rdir(){return V3(rnd()-.5,rnd()-.5,rnd()-.5).normalize()}
 function build3(){
  pgeo();if(T3.g)T3.sc3.remove(T3.g);T3.g=new THREE.Group();T3.sc3.add(T3.g);T3.parts=[];
- if(['xs','tip','agg'].includes(mScene)){build3x(T3.g);return}
+ if(['xs','tip','agg','cec'].includes(mScene)){build3x(T3.g);return}
  const g=T3.g,DS=THREE.DoubleSide;
  if(mScene=='hair'){
   const wall=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,24,40,1,true),M3('#e8f0c8',.38,{side:DS}));wall.rotation.z=Math.PI/2;g.add(wall);
