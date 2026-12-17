@@ -22,6 +22,3 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: Phone checks (Android Chromium, iPhone WebKit)
         run: npm run test:browser
-      - name: Screenshots (temporary)
-        if: always()
-        run: node tests/shots.js
