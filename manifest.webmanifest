@@ -1,21 +1,50 @@
 {
   "id": "/Symbiosis/",
-  "name": "Root symbiosis lab",
-  "short_name": "Root lab",
-  "description": "An interactive plant, root, soil and microbe simulation: watch sugar flow down and water, nitrogen, phosphorus and potassium flow up. With a microscope view, challenges, a quiz and sources.",
-  "lang": "en",
+  "name": "根系共生实验室 · Root symbiosis lab",
+  "short_name": "根系共生",
+  "description": "根系共生实验室：植物用糖和土里的真菌、根瘤菌、细菌交换水和养分。An interactive plant, root, soil and microbe simulation with a microscope view, challenges, a quiz and sources. 中文 / English / Malay. By Woo Brothers.",
+  "lang": "zh-Hans",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f3eee4",
   "theme_color": "#fbf8f2",
-  "categories": ["education", "science"],
+  "categories": [
+    "education",
+    "science"
+  ],
   "icons": [
-    {"src": "icons/root-symbiosis-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icons/root-symbiosis-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icons/root-symbiosis-icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
-    {"src": "icons/root-symbiosis-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-    {"src": "icons/root-symbiosis-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
-  ]
+    {
+      "src": "icons/root-symbiosis-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/root-symbiosis-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/root-symbiosis-icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/root-symbiosis-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/root-symbiosis-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "dir": "ltr"
 }

@@ -1,10 +1,18 @@
-# Root symbiosis lab
+# 根系共生实验室 · Root symbiosis lab
 
 An interactive simulation of a plant, its roots, the soil and its microbes: mycorrhizal fungi, rhizobia and soil bacteria trade water, nitrogen, phosphorus, potassium, iron and magnesium for the plant's sugar.
 
-Open `index.html` in a browser. No build step.
+Open `index.html` in a browser, or use it at https://stanleywoosweeleong.github.io/Symbiosis/. No build step.
 
-**Mobile first and themed.** The layout is written for a phone first (17 px text, nothing smaller than 15 px, 44 px tap targets, no sideways scrolling); wider screens add a two-column layout. The theme button in the top bar offers Auto (follows the device), Light and Dark; the choice is remembered.
+**Three languages.** 中文 (the default), English and Malay. On first launch the app shows its title and three buttons; the pick is kept (`rsl-lang`) and the 2-character button in the top bar (中文 / EN / BM) shows the language in use and switches to the next. Every text is looked up by its English wording in the Chinese and Malay word lists (`DICT` in `index.html`); `tests/i18n.test.js` fails if any English text has no entry.
+
+**Easy to read.** Body text is 17 px, medium weight, dark ink on a paper-white background, nothing under 16 px. The **Aa** button in the top bar steps through three text sizes and remembers the pick (`rsl-fs`). System fonts only, so nothing is fetched from font servers.
+
+**Offline.** `sw.js` keeps the app on the phone after the first visit (cache `symbiosis-shell`). When `index.html` changes on the site, a "new version is ready" bar offers a refresh; an update cut off part-way is never half-saved. three.js for the 3D microscope lives in `vendor/` (r128, MIT licence) and is kept after its first use.
+
+**Share.** The Share section has a QR code of the app's address, an editable WhatsApp message, Copy link, install steps for the phone in use, and the Woo Brothers link. `og.png` is the link preview picture.
+
+**Mobile first and themed.** The layout is written for a phone first (17 px text, nothing smaller than 16 px, 44 px tap targets, no sideways scrolling); wider screens add a two-column layout. The theme button in the top bar offers Auto (follows the device), Light and Dark; the choice is remembered.
 
 **Navigation.** On phones and tablets the bottom bar is the navigation: the section you are in on the left (tap for the list of all seven, the quiz and the experiment log included), previous and next on the right, and a progress strip. Wider screens show the sections as tabs in a pinned top bar instead, with the one you are reading highlighted. Every jump is a browser-history step, so Back returns to where you were and closes an open list first. The bar always names the section on screen: the last section whose heading has passed a line 30% down the visible page, or after a jump the section you jumped to. The bottom bar is the only navigation bar.
 
@@ -25,6 +33,15 @@ Open `index.html` in a browser. No build step.
 - **Quiz**: 24 nutrient-cycling questions, each linked to a scenario or microscope view.
 
 Rates are simplified for teaching; the directions of the effects follow the sources below.
+
+## Tests
+
+Not part of the app. `npm install`, then:
+
+- `npm test`: translations (`tests/i18n.test.js`), the offline copy and update flow (`tests/sw.test.js`, the real `sw.js` in a simulated worker), and page checks in jsdom (`tests/ui.test.js`: language picker, all three languages, Aa, share box, scenarios, quiz, log, broken saved data).
+- `npm run test:browser`: real-browser checks on a pretend Android phone (Chromium) and iPhone (WebKit) through Playwright (`tests/e2e.js`): offline reopen, update bar, every language at every text size with nothing wider than the screen.
+
+GitHub Actions runs both on every push (`.github/workflows/test.yml`).
 
 ## Sources
 

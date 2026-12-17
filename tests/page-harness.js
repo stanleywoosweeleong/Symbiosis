@@ -1,0 +1,44 @@
+/* Opens the real index.html in jsdom (a simulated browser) for the page tests.
+   jsdom has no drawing, so canvases get a stand-in that accepts every call;
+   ResizeObserver, IntersectionObserver and matchMedia get small stand-ins too.
+   Not part of the app. */
+var fs = require('fs'), path = require('path');
+var jsdom = require('jsdom'), JSDOM = jsdom.JSDOM;
+var ROOT = path.join(__dirname, '..');
+var HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+var SCOPE = 'https://example.test/Symbiosis/';
+
+function ctx2d(){
+  var grad = { addColorStop: function(){} };
+  var target = { measureText: function(s){ return { width: String(s).length * 8 }; },
+    createLinearGradient: function(){ return grad; }, createRadialGradient: function(){ return grad; },
+    getImageData: function(){ return { data: new Uint8ClampedArray(4) }; }, setLineDash: function(){}, getLineDash: function(){ return []; } };
+  return new Proxy(target, { get: function(t, k){ return k in t ? t[k] : function(){}; }, set: function(t, k, v){ t[k] = v; return true; } });
+}
+
+function open(opt){
+  opt = opt || {};
+  var errs = [];
+  var vc = new jsdom.VirtualConsole();
+  vc.on('jsdomError', function(e){ errs.push(String(e.message)); });
+  vc.on('error', function(m){ errs.push('console.error: ' + m); });
+  var dom = new JSDOM(opt.html || HTML, { virtualConsole: vc, runScripts: 'dangerously', url: SCOPE + (opt.hash || ''), pretendToBeVisual: true,
+    beforeParse: function(w){
+      w.addEventListener('error', function(e){ errs.push(String(e.message || e.error)); });
+      w.scrollTo = function(){};
+      w.HTMLElement.prototype.scrollIntoView = function(){};
+      w.HTMLCanvasElement.prototype.getContext = function(){ return ctx2d(); };
+      w.ResizeObserver = function(cb){ this.observe = function(){}; this.disconnect = function(){}; };
+      w.IntersectionObserver = function(cb){ this.observe = function(){}; this.disconnect = function(){}; };
+      w.matchMedia = function(q){ return { matches: false, media: q, addEventListener: function(){}, addListener: function(){} }; };
+      if (opt.store) Object.keys(opt.store).forEach(function(k){ w.localStorage.setItem(k, opt.store[k]); });
+      w.location.reload = function(){ };
+    } });
+  var w = dom.window, d = w.document;
+  function $(s){ return d.querySelector(s); }
+  return { dom: dom, w: w, d: d, $: $, errs: errs,
+    tap: function(sel){ var el = $(sel); if (!el) throw new Error('no element ' + sel); el.click(); },
+    text: function(sel){ var el = $(sel); return el ? el.textContent : ''; },
+    close: function(){ w.close(); } };
+}
+module.exports = { open: open, HTML: HTML, ROOT: ROOT, SCOPE: SCOPE };
