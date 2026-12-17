@@ -53,6 +53,10 @@ var TITLES = { zh: '根系共生实验室', en: 'Root symbiosis lab', ms: 'Makma
     if (lang === 'zh'){
       check('zh: no "app" or 应用 in the page text', !/\bapps?\b|应用/i.test(q.text('main').replace(/WhatsApp/g, '')), (q.text('main').match(/.{20}(\bapps?\b|应用).{20}/i) || [''])[0]);
       check('zh: 软件 used in the share box', /软件/.test(q.text('#share')));
+      var zc = q.d.body.cloneNode(true);
+      [].forEach.call(zc.querySelectorAll('script,style,template,#sources .src,#langpick,[translate=no],svg,textarea'), function(e){ e.remove(); });
+      var latin = (zc.textContent.match(/[A-Za-z]{4,}/g) || []).filter(function(x){ return !/^(WhatsApp|Woo|Brothers|woobrothers)$/.test(x); });
+      check('zh: no English words left on the page (sources aside)', !latin.length, latin.slice(0, 10).join(', '));
     }
     /* switching cycles zh → en → ms and saves the pick */
     q.tap('#langbtn');
