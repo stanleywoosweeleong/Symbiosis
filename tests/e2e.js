@@ -114,6 +114,10 @@ async function suite(run, BASE){
       ks.forEach(function(k){ var r = k.getBoundingClientRect();
         if (r.right > lr.left + 0.5 && r.left < lr.right - 0.5 && r.bottom > lr.top + 0.5 && r.top < lr.bottom - 0.5) bad.push('key "' + k.textContent + '" overlaps the name');
         if (r.right > window.innerWidth) bad.push('key "' + k.textContent + '" off screen'); });
+      var pl = document.querySelector('#play').getBoundingClientRect(), kb = Math.max.apply(null, ks.map(function(k){ return k.getBoundingClientRect().bottom; }).concat([lr.bottom]));
+      if (pl.top - kb > 40) bad.push('empty space of ' + Math.round(pl.top - kb) + 'px between the key and the buttons');
+      var wk = [].slice.call(document.querySelectorAll('#wkey li'));
+      wk.forEach(function(k){ var r = k.getBoundingClientRect(); if (r.top < sc.top || r.bottom > sc.bottom + 0.5 || r.right > sc.right + 0.5) bad.push('warning "' + k.textContent + '" not inside the picture'); });
       if (pk.length && ok && ok.getBoundingClientRect().top - pk[pk.length - 1].getBoundingClientRect().bottom > 14) bad.push('gap between the two keys ' + Math.round(ok.getBoundingClientRect().top - pk[pk.length - 1].getBoundingClientRect().bottom) + 'px');
       return bad.length ? bad.join(', ') + ' [' + Math.round(sc.width) + 'px "' + l.textContent + '"]' : '';
     });
