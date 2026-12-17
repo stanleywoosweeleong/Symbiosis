@@ -127,10 +127,30 @@ var TITLES = { zh: '根系共生实验室', en: 'Root symbiosis lab', ms: 'Makma
   var before = r.errs.length;
   r.tap('#play'); await sleep(200); r.tap('#play');
   r.tap('#scur');
-  check('scenario button opens the list', !r.$('#scenDlg').hidden);
+  check('tapping the scenario name opens the list', !r.$('#scenDlg').hidden);
   r.tap('#slist button[data-i="3"]');
   check('picking a scenario names it on the button', r.text('#sname').trim().length > 2 && r.text('#sname') !== 'Choose a scenario', r.text('#sname'));
   check('scenario button says what it does', /Change scenario/.test(r.$('#scur').getAttribute('aria-label')), r.$('#scur').getAttribute('aria-label'));
+  /* the scenario wheel at the left edge of the soil */
+  var wh = r.$('#swheel');
+  check('no scenario button above the scene', !d.querySelector('#scur + .scene-wrap') && !d.querySelector('.spick') && !/Change/.test(r.text('#scur')));
+  check('wheel sits on the scene, the name right below it', !!d.querySelector('.scene-wrap .swbox #swheel') && !!d.querySelector('.scene-wrap + #scur #sname'));
+  check('wheel is a slider numbered 1 to 16', wh.getAttribute('role') === 'slider' && wh.getAttribute('aria-valuemax') === '16' && d.querySelectorAll('#swdrum span').length === 16 && wh.tabIndex === 0);
+  var listNums = [].map.call(d.querySelectorAll('#slist button[data-i]'), function(b){ return b.dataset.i; });
+  var nowName = r.text('#sname'), nowNum = +wh.getAttribute('aria-valuenow');
+  check('wheel number matches the scenario in the list order', d.querySelector('#slist button[data-i]:nth-child(1)') !== null && r.$('#slist button[data-i="' + listNums[nowNum - 1] + '"] b').textContent === nowName, nowNum + ' ' + nowName);
+  function key(k){ wh.dispatchEvent(new r.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }
+  key('ArrowUp'); await sleep(900);
+  check('wheel up one: next scenario in the list', +wh.getAttribute('aria-valuenow') === nowNum + 1 && r.text('#sname') === r.$('#slist button[data-i="' + listNums[nowNum] + '"] b').textContent, wh.getAttribute('aria-valuenow') + ' ' + r.text('#sname'));
+  check('wheel tells screen readers the name', wh.getAttribute('aria-valuetext').indexOf(r.text('#sname')) === 0, wh.getAttribute('aria-valuetext'));
+  key('End'); await sleep(900);
+  check('wheel to the end: scenario 16', wh.getAttribute('aria-valuenow') === '16' && r.text('#sname') === r.$('#slist button[data-i="' + listNums[15] + '"] b').textContent, r.text('#sname'));
+  key('ArrowUp'); await sleep(900);
+  check('wheel stops at 16', wh.getAttribute('aria-valuenow') === '16');
+  key('Home'); await sleep(900);
+  check('wheel back to 1', wh.getAttribute('aria-valuenow') === '1' && r.text('#sname') === r.$('#slist button[data-i="' + listNums[0] + '"] b').textContent, r.text('#sname'));
+  r.tap('#slist button[data-i="' + listNums[6] + '"]');
+  check('a pick from the list turns the wheel to its number', wh.getAttribute('aria-valuenow') === '7', wh.getAttribute('aria-valuenow'));
   r.tap('#reset');
   var btns = d.querySelectorAll('#slist button[data-i]');
   check('scenario list filled', btns.length >= 8, btns.length);

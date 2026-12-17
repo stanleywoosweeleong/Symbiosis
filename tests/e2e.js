@@ -12,6 +12,8 @@
     7 the larger-text button at every size, in every language
     8 the 3D microscope loads three.js from the saved copy
     9 sharing and install steps        10 broken saved data
+   11 the scenario wheel: fits on the soil at every width, language and text size; a drag turns it
+      without scrolling the page; a tap steps one
    On the iPhone run, "no network" means the server stops answering, because WebKit under
    Playwright refuses every page load in its own offline mode. */
 var http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
@@ -92,6 +94,21 @@ async function suite(run, BASE){
     });
   }
 
+  /* the scenario wheel inside the soil part of the scene, tall enough to turn; its name right below the scene,
+     starting under the wheel, whole and on screen */
+  async function wheelFit(){
+    return page.evaluate(function(){
+      var sc = document.querySelector('#scene').getBoundingClientRect(), w = document.querySelector('#swheel').getBoundingClientRect(),
+        l = document.querySelector('#scur'), lr = l.getBoundingClientRect(), ground = sc.top + sc.height * 268 / 760, bad = [];
+      if (w.top < ground || w.left < sc.left || w.bottom > sc.bottom) bad.push('wheel outside the soil');
+      if (w.height < 80) bad.push('wheel only ' + Math.round(w.height) + 'px tall');
+      if (lr.top < sc.bottom - 0.5 || lr.top > sc.bottom + 16) bad.push('name not right below the wheel (' + Math.round(lr.top - sc.bottom) + 'px)');
+      if (lr.left > w.left + 1 || lr.right > window.innerWidth) bad.push('name not under the wheel or off screen');
+      if (l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1) bad.push('name cut off');
+      return bad.length ? bad.join(', ') + ' [' + Math.round(sc.width) + 'px "' + l.textContent + '"]' : '';
+    });
+  }
+
   /* 1. first visit online */
   await page.goto(BASE);
   check('1 first visit: language picker shown', await page.isVisible('#langpick'));
@@ -121,14 +138,21 @@ async function suite(run, BASE){
       check(tag + 'title on one line, header buttons on screen', lay.lines <= 1 && lay.btns, lay.title + ' lines ' + lay.lines + ' header ' + lay.hdr + 'px');
       if (s === 0) check(tag + 'body text at least 17px', lay.bodyPx >= 17, lay.bodyPx);
       /* the title never ends in "..." on phones from 360 to 440 wide (iPhone SE to Pro Max) */
-      var vp = page.viewportSize(), cut = [];
+      var vp = page.viewportSize(), cut = [], wfit = [];
       for (var wi = 0; wi < WIDTHS.length; wi++){
         await page.setViewportSize({ width: WIDTHS[wi], height: vp.height }); await page.waitForTimeout(120);
+        for (var sk = 0; sk < ([360, 390, 440].indexOf(WIDTHS[wi]) >= 0 ? 16 : 1); sk += 1){ /* every scenario name, the longest included */
+          await page.evaluate(function(k){ var w = document.querySelector('#swheel'); var e = new KeyboardEvent('keydown', { key: k ? 'ArrowUp' : 'Home', bubbles: true }); w.dispatchEvent(e); }, sk);
+          await page.waitForFunction(function(n){ return document.querySelector('#swheel').getAttribute('aria-valuenow') === String(n); }, sk + 1, { timeout: 3000 }).catch(function(){});
+          await page.waitForTimeout(sk ? 40 : 120);
+          var wf = await wheelFit(); if (wf) wfit.push(WIDTHS[wi] + 'px #' + (sk + 1) + ': ' + wf);
+        }
         await page.waitForFunction(function(){ var h = document.querySelector('#brand h1'); return h.scrollWidth <= h.clientWidth; }, null, { timeout: 2000 }).catch(function(){});
         var lw = await layout(); if (lw.clipped || lw.lines > 1){ var again = await page.evaluate(function(){ var h = document.querySelector('#brand h1'); return h.scrollWidth + '/' + h.clientWidth + '/' + h.className; }); cut.push(WIDTHS[wi] + 'px "' + lw.title + '" ' + lw.dbg + ' refit ' + again); }
       }
       await page.setViewportSize(vp); await page.waitForTimeout(120);
       check(tag + 'title shown whole at 360 to 440 px', !cut.length, cut.join(' ; '));
+      check('11 ' + L + ' text size ' + (s + 1) + ': scenario wheel and name fit on the soil at 360 to 440 px', !wfit.length, wfit.slice(0, 4).join(' ; '));
       await page.click('#fsbtn');
     }
   }
@@ -136,6 +160,38 @@ async function suite(run, BASE){
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#langbtn')]);
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#langbtn')]);
   check('6 cycled back to English', (await page.textContent('#langbtn')) === 'EN');
+
+  /* 11. turning the scenario wheel */
+  await page.evaluate(function(){ var w = document.querySelector('#swheel'); w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); });
+  await page.waitForTimeout(700);
+  await page.locator('#swheel').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+  var wb = await page.locator('#swheel').boundingBox(), y0 = await page.evaluate(function(){ return scrollY; });
+  var cx = wb.x + wb.width / 2, cy = wb.y + wb.height / 2;
+  await page.mouse.move(cx, cy + 30); await page.mouse.down();
+  for (var st = 1; st <= 10; st++) await page.mouse.move(cx, cy + 30 - st * 9);
+  await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(900);
+  var after = await page.evaluate(function(){ return { n: +document.querySelector('#swheel').getAttribute('aria-valuenow'), y: scrollY, name: document.querySelector('#sname').textContent,
+    first: document.querySelector('#slist button[data-i] b').textContent }; });
+  check('11 sliding the wheel up moves on to a later scenario', after.n > 1 && after.name !== after.first, JSON.stringify(after));
+  check('11 sliding the wheel does not scroll the page', Math.abs(after.y - y0) < 2, y0 + ' -> ' + after.y);
+  var nBefore = after.n;
+  await page.mouse.click(cx, wb.y + wb.height - 12); await page.waitForTimeout(800);
+  var n2 = await page.evaluate(function(){ return +document.querySelector('#swheel').getAttribute('aria-valuenow'); });
+  check('11 a tap on the lower half steps to the next scenario', n2 === Math.min(16, nBefore + 1), nBefore + ' -> ' + n2);
+  await page.mouse.click(cx, wb.y + 12); await page.waitForTimeout(800);
+  var n3 = await page.evaluate(function(){ return +document.querySelector('#swheel').getAttribute('aria-valuenow'); });
+  check('11 a tap on the upper half steps back one', n3 === n2 - 1, n2 + ' -> ' + n3);
+  if (run.engine === 'chromium'){ /* a real finger drag on Android, through the browser's touch input */
+    var cdp = await ctx.newCDPSession(page), ty0 = await page.evaluate(function(){ return scrollY; });
+    var tp = function(type, y){ return cdp.send('Input.dispatchTouchEvent', { type: type, touchPoints: type === 'touchEnd' ? [] : [{ x: cx, y: y }] }); };
+    await tp('touchStart', cy + 30); for (var ts = 1; ts <= 10; ts++){ await tp('touchMove', cy + 30 - ts * 10); await page.waitForTimeout(16); }
+    await page.waitForTimeout(150); await tp('touchEnd'); await page.waitForTimeout(900);
+    var t4 = await page.evaluate(function(){ return { n: +document.querySelector('#swheel').getAttribute('aria-valuenow'), y: scrollY }; });
+    check('11 Android finger drag turns the wheel and leaves the page still', t4.n > n3 && Math.abs(t4.y - ty0) < 2, n3 + ' -> ' + JSON.stringify(t4) + ' from y ' + ty0);
+  }
+  await page.click('#scur');
+  check('11 tapping the scenario name opens the list of 16', await page.isVisible('#scenDlg') && (await page.locator('#slist button[data-i]').count()) === 16);
+  await page.click('#scenX'); await page.waitForTimeout(300);
 
   /* 8. the 3D microscope: three.js comes from this site, then from the saved copy */
   var has3d = await page.evaluate(function(){ return !!document.querySelector('#m3'); });
