@@ -9,6 +9,7 @@ var HOOK = 'preset(0);renderRuns();';
 if (P.HTML.indexOf(HOOK) < 0){ console.log('FAIL the test hook is missing from index.html'); process.exit(1); }
 var EXPOSE = 'window.__sim={get P(){return P},get S(){return S},get tick(){return tick},get lv(){return lv},get act(){return act},get runs(){return runs},' +
   'get routes(){return routes},get ff(){return ff},PRESETS,SDEF,DAYL,step:()=>step(),preset:i=>preset(i),loop:t=>loop(t),reset:()=>reset(),setRun:v=>{S.run=v},setSpeed:v=>{S.speed=v},sizesByDay:()=>sizesByDay(),' +
+  'psW:()=>psW(),leafQ:()=>leafQ(),netPS:(I,w)=>netPS(I,w),ppfd:()=>ppfd(),suff:()=>suff(),get parts(){return parts},get days(){return days},get hist(){return hist},CAP,MIS,startMis:m=>startMis(m),panel:()=>panel(),' +
   'get pend(){return pend},get reduce(){return reduce},drainFF:()=>{while(ff>0){step();ff--}rebuild()},mission:()=>mission(),lostN:()=>lostN(),' +
   /* everything the model keeps: the plant's stores, every counter, the partners and the soil, particle by particle */
   'state:()=>{const r=v=>typeof v=="number"?+v.toFixed(9):v,o=x=>Object.keys(x).sort().map(k=>k+"="+r(x[k])).join(",");' +
@@ -184,6 +185,74 @@ check('the frame goes to the run that was bigger at the same age', !!best && c.d
 check('the frame says at which age they were compared', !!best && /after \d+ days?/.test(best.textContent), best ? best.textContent : '');
 c.close();
 
+
+p = open(); M = p.M;
+/* 8. third review: a store never passes its limit, counting what is already on its way up */
+var over = [];
+for (var i = 0; i < M.PRESETS.length; i++){
+  M.preset(i);
+  for (var k = 0; k < 8 * M.DAYL; k++){
+    M.step();
+    var inT = { N: 0, P: 0, K: 0, W: 0 };
+    M.parts.forEach(function(q){ if (q.s == 1 && !q.cmn && q.t != 'S') inT[q.t == 'A' ? 'N' : q.t]++; });
+    var st = { N: M.P.N + inT.N, P: M.P.Ph + inT.P, K: M.P.K + inT.K, W: M.P.Wt + inT.W };
+    Object.keys(st).forEach(function(t){ if (st[t] > M.CAP[t] + 1e-9) over.push(M.PRESETS[i][0] + ' ' + t + ' ' + st[t].toFixed(2)); });
+    if (over.length) break;
+  }
+  if (over.length) break;
+}
+check('in all 16 scenarios over 8 days, each store plus what is on its way stays within its limit', !over.length, over.slice(0, 3).join(' | '));
+
+/* 9. the light chart, the plant and the panel use the same sugar sums */
+var OL = M.PRESETS.findIndex(function(x){ return /Over-limed/.test(x[0]); });
+M.preset(OL); days(M, 2);
+check('over-limed soil has pale leaves by day 3', M.leafQ() < .9, M.leafQ());
+var lo = 0, hi = 2000, wv = M.suff().w;
+for (var it = 0; it < 40; it++){ var mid = (lo + hi) / 2; M.S.sun = Math.sqrt(mid / 2000); if (M.netPS(M.ppfd(), M.psW()) < 0) lo = mid; else hi = mid; }
+M.S.sun = Math.sqrt(lo * .97 / 2000); M.S.dn = false;
+var Iw = M.ppfd();
+check('at this light, water alone would give a gain but pale leaves give a loss', M.netPS(Iw, wv) > 0 && M.netPS(Iw, M.psW()) < 0);
+M.step();
+check('the plant itself makes a net loss here', M.P.net < 0, M.P.net);
+['clientWidth', 'clientHeight'].forEach(function(k, j){ Object.defineProperty(p.d.querySelector('#lrc'), k, { configurable: true, value: j ? 260 : 340 }); });
+M.panel();
+check('the light chart reports the same net loss', /net loss/.test(p.d.querySelector('#ppfd').textContent), p.d.querySelector('#ppfd').textContent);
+check('and names pale leaves as the reason', /Pale leaves/.test(p.d.querySelector('#ppfd').textContent));
+
+/* 10. run comparison keeps one size a day for 60 days, beyond the chart's 30 */
+M.preset(0); days(M, 39);
+var z = M.sizesByDay();
+check('after 40 days the comparison has 40 daily sizes, none missing', z.length === 40 && z.every(function(v){ return typeof v === 'number'; }), z.length + ' ' + z.filter(function(v){ return v == null; }).length);
+check('the chart history still keeps 30 days', M.hist.length === 240, M.hist.length);
+check('the latest daily size matches the chart at that moment', z[39] === Math.round(M.hist[M.hist.length - 1 - (M.tick % M.DAYL) / 60 | 0][0]), z[39]);
+
+/* 11. fertiliser is never dropped without a word */
+M.preset(0);
+while (M.parts.length < 1480) M.parts.push({ t: 'K', x: 400, y: 600, s: 0 });
+var before = M.parts.length + M.pend.length;
+p.d.querySelector('#fertN').click();
+check('a fertiliser button that would overfill the soil adds nothing', M.parts.length + M.pend.length === before, (M.parts.length + M.pend.length) + ' vs ' + before);
+check('and says the soil is full', /already holds all the fertiliser/.test(p.d.querySelector('#msg').textContent), p.d.querySelector('#msg').textContent);
+M.preset(0);
+var pb = M.pend.length; p.d.querySelector('#fertP').click(); var added = M.pend.length - pb, p0 = M.parts.length;
+for (var k = 0; k < 80; k++) M.step();
+check('otherwise every granule that falls lands', added === 30 && M.pend.length === 0, added + ' ' + M.pend.length);
+
+/* 12. root rot: only the microbes may change */
+var ROT = M.MIS.find(function(m){ return m.id == 'rot'; });
+M.startMis(ROT); M.S.rain = .1; M.step(); M.mission();
+check('lowering the rain ends the root rot challenge', !M.act && /only the microbes may change/.test(p.d.querySelector('#mbanner').textContent), p.d.querySelector('#mbanner').textContent);
+M.startMis(ROT); M.S.bact = true; M.S.myco = true;
+for (var k = 0; k < 4 * M.DAYL && M.act && !M.act.res; k++) M.step();
+M.mission();
+check('switching on friendly microbes alone wins it', /Challenge complete/.test(p.d.querySelector('#mbanner').textContent), p.d.querySelector('#mbanner').textContent);
+
+/* 13. if the 3D view cannot load, the 2D view comes back with the reason showing */
+var ap = p.d.head.appendChild.bind(p.d.head);
+p.d.head.appendChild = function(el){ if (el.tagName == 'SCRIPT' && /three/.test(el.src)){ setTimeout(function(){ el.onerror(new Error('blocked')); }, 0); return el; } return ap(el); };
+p.d.querySelector('#m3d').click();
+await sleep(30);
+check('a failed 3D load shows the 2D view with its message', !p.d.querySelector('#mcv').hidden && /could not load/.test(p.d.querySelector('#m3msg').textContent), p.d.querySelector('#m3msg').textContent);
 console.log((n - fails) + '/' + n + ' checks passed');
 process.exit(fails ? 1 : 0);
 })().catch(function(e){ console.log('FAIL crashed: ' + (e && e.stack || e)); process.exit(1); });
