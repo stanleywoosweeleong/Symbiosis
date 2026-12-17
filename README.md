@@ -14,31 +14,33 @@ Open `index.html` in a browser, or use it at https://stanleywoosweeleong.github.
 
 **Mobile first and themed.** The layout is written for a phone first (17 px text, nothing smaller than 16 px, 44 px tap targets, no sideways scrolling); wider screens add a two-column layout. The theme button in the top bar offers Auto (follows the device), Light and Dark; the choice is remembered.
 
-**Navigation.** On phones and tablets the bottom bar is the navigation: the section you are in on the left (tap for the list of all seven, the quiz and the experiment log included), previous and next on the right, and a progress strip. Wider screens show the sections as tabs in a pinned top bar instead, with the one you are reading highlighted. Every jump is a browser-history step, so Back returns to where you were and closes an open list first. The bar always names the section on screen: the last section whose heading has passed a line 30% down the visible page, or after a jump the section you jumped to. The bottom bar is the only navigation bar.
+**Navigation.** On phones and tablets the bottom bar is the navigation: the section you are in on the left (tap for the list of all seven), previous and next on the right, and a progress strip. Wider screens show the sections as tabs in a pinned top bar instead, with the one you are reading highlighted. Every jump is a browser-history step, so Back returns to where you were and closes an open list first. The bar always names the section on screen: the last section whose heading has passed a line 30% down the visible page, or after a jump the section you jumped to. The bottom bar is the only navigation bar.
 
 **Installable.** `manifest.webmanifest` gives the app its own id (`/Symbiosis/`), so a phone never confuses it with another app on the same site. Icons live in `icons/` and carry the app's name (`root-symbiosis-*`); `node tools/make-icons.js` redraws every size from one SVG.
 
 ## What is in it
 
-- **Simulation**: toggle partners (fungi, rhizobia, bacteria, root-rot pathogen), change sunlight, rain, organic matter, soil pH, temperature and soil texture (sand, loam, clay), run day and night, add fertiliser, or pick one of 16 scenarios.
-- **Scenario picker**: one button above the scene names the scenario in use; tap it for the grouped list of all 16. Each pick is a browser-history step, so the phone's Back button returns to the previous scenario and closes the list first.
+- **Simulation**: toggle partners (fungi, rhizobia, bacteria, root-rot pathogen), change sunlight, rain, organic matter, soil pH, temperature and soil texture (sand, loam, clay), run day and night, add N, P or K fertiliser, or pick one of 16 scenarios. A picture key under the scene names what is shown; tap an entry (or press Enter on it) to read what it does.
+- **Scenario wheel**: a thumb wheel on the right of the scene, numbered 1 to 16, with the scenario's name in a fixed strip below it; tap the name for the grouped list. Each pick is a browser-history step, so the phone's Back button returns to the previous scenario and closes the list first. Each scenario opens three days in, from the same full set of settings and the same random seed, so it always grows the same way. **Replant** starts a new seedling in the scenario's own starting soil (Drought's dry topsoil, Low potassium's poor soil, Heavy fertiliser's extra fertiliser).
+- **Result card and comparison**: plant size out of 100 with what holds it back (the shortest bar), and the last three runs kept automatically beside the run now playing; the biggest at the same age is framed.
 - **Light**: a light response curve with a compensation point; sun plant or shade plant.
 - **Nitrogen cycle**: mineralisation to ammonium, nitrification to nitrate, rhizobia fixing nitrogen, leaching, ammonia loss in alkaline soil, denitrification in waterlogged soil.
 - **Soil chemistry**: pH changes nutrient availability (iron shortage on chalk, aluminium and magnesium problems on acid soil).
 - **Root rot**: a pathogen that protective bacteria and fungi can hold back.
 - **Shared fungal network**: hyphae bridging to a neighbouring seedling.
-- **Under the microscope**: six scenes (root hair, arbuscule, nodule, root cross-section, root tip, soil crumb), in 2D or as rotatable 3D models (three.js, loaded on demand). Each has a "see it yourself" guide: sample, preparation, stain, magnification, what to look for and safety notes.
-- **Challenges**: six missions with goals to reach.
-- **Experiment log**: record results and copy them as a table for a spreadsheet.
+- **Under the microscope**: seven scenes (root hair, arbuscule, nodule, root cross-section, root tip, soil crumb, nutrient holding or CEC), with pinch-zoom, in 2D or as rotatable 3D models (three.js, loaded on demand). Each has a "see it yourself" guide: sample, preparation, stain, magnification, what to look for and safety notes.
+- **Challenges**: six missions with goals to reach. A challenge ends if the scenario is changed or the plant replanted; its outcome is decided on the exact simulation step it is met, whatever the speed.
 - **Quiz**: 24 nutrient-cycling questions, each linked to a scenario or microscope view.
 
 Rates are simplified for teaching; the directions of the effects follow the sources below.
+
+**How the simulation runs.** The model (`step()` in `index.html`) is kept apart from the pictures: it has its own seeded random numbers, and the drawings and the microscope use a second, separate generator, so looking at a scene never changes a result. Fertiliser granules enter the soil on a set step at a spot chosen when they are spread; the falling granule is only their picture. Speed is set by elapsed time, so a day takes the same time on 60, 90 and 120 Hz screens, with or without reduced motion. The Soil bacteria switch is the helpful root partners; other soil microbes stay, so the nitrogen cycle slows but does not stop (hence the scenario name Soil without partners, not sterile soil).
 
 ## Tests
 
 Not part of the app. `npm install`, then:
 
-- `npm test`: translations (`tests/i18n.test.js`), the offline copy and update flow (`tests/sw.test.js`, the real `sw.js` in a simulated worker), and page checks in jsdom (`tests/ui.test.js`: language picker, all three languages, Aa, share box, scenarios, quiz, log, broken saved data).
+- `npm test`: translations (`tests/i18n.test.js`), the offline copy and update flow (`tests/sw.test.js`, the real `sw.js` in a simulated worker: damaged or wrong-type files are never kept), page checks in jsdom (`tests/ui.test.js`: language picker, all three languages, Aa, share box, scenarios, quiz, broken saved data) and the simulation itself (`tests/model.test.js`: every scenario starts from its own settings; the whole model state, not only plant size, is the same on a repeat, with drawings, at any frame rate, with reduced motion and with fertiliser; Replant matches picking the scenario for all 16; challenges start from the same state with or without motion and are judged on the exact step; saved data of the wrong shape is ignored).
 - `npm run test:browser`: real-browser checks on a pretend Android phone (Chromium) and iPhone (WebKit) through Playwright (`tests/e2e.js`): offline reopen, update bar, every language at every text size with nothing wider than the screen.
 
 GitHub Actions runs both on every push (`.github/workflows/test.yml`).

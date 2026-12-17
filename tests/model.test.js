@@ -8,11 +8,18 @@ function check(name, ok, extra){ n++; if (!ok){ fails++; console.log('FAIL ' + n
 var HOOK = 'preset(0);renderRuns();';
 if (P.HTML.indexOf(HOOK) < 0){ console.log('FAIL the test hook is missing from index.html'); process.exit(1); }
 var EXPOSE = 'window.__sim={get P(){return P},get S(){return S},get tick(){return tick},get lv(){return lv},get act(){return act},get runs(){return runs},' +
-  'get routes(){return routes},get ff(){return ff},PRESETS,SDEF,DAYL,step:()=>step(),preset:i=>preset(i),loop:t=>loop(t),reset:()=>reset(),setRun:v=>{S.run=v},setSpeed:v=>{S.speed=v},sizesByDay:()=>sizesByDay()};';
+  'get routes(){return routes},get ff(){return ff},PRESETS,SDEF,DAYL,step:()=>step(),preset:i=>preset(i),loop:t=>loop(t),reset:()=>reset(),setRun:v=>{S.run=v},setSpeed:v=>{S.speed=v},sizesByDay:()=>sizesByDay(),' +
+  'get pend(){return pend},get reduce(){return reduce},drainFF:()=>{while(ff>0){step();ff--}rebuild()},mission:()=>mission(),lostN:()=>lostN(),' +
+  /* everything the model keeps: the plant's stores, every counter, the partners and the soil, particle by particle */
+  'state:()=>{const r=v=>typeof v=="number"?+v.toFixed(9):v,o=x=>Object.keys(x).sort().map(k=>k+"="+r(x[k])).join(",");' +
+  'return ["tick="+tick,o(P),o(routes),o(lv),"soil="+[soilN,soilA,soilP,soilK].join("/"),"pend="+pend.length,parts.map(p=>p.t+p.s+":"+r(p.x)+":"+r(p.y)).join(";")].join(" | ")}};';
 /* requestAnimationFrame does nothing here, so the test drives the frames itself */
-var NORAF = '<script>window.requestAnimationFrame=function(){return 0};window.cancelAnimationFrame=function(){};</script>';
-function open(store){
-  var html = P.HTML.replace(HOOK, HOOK + EXPOSE).replace('<head>', '<head>' + NORAF);
+var NORAF = '<script>window.requestAnimationFrame=function(){return 0};window.cancelAnimationFrame=function(){};' +
+  'HTMLCanvasElement.prototype.toDataURL=function(){return "data:image/jpeg;base64,AAAA"};</script>';
+/* a phone set to reduce motion */
+var REDUCED = '<script>window.matchMedia=function(q){return{matches:/reduced-motion: reduce/.test(q),media:q,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){}}};</script>';
+function open(store, reduced){
+  var html = P.HTML.replace(HOOK, HOOK + EXPOSE).replace('<head>', '<head>' + NORAF + (reduced ? REDUCED : ''));
   var p = P.open({ html: html, store: Object.assign({ 'rsl-lang': 'en' }, store || {}) });
   p.M = p.w.__sim; return p;
 }
@@ -37,14 +44,15 @@ check('from Forest floor, all 15 other scenarios start with their own settings (
 
 /* 2. the same scenario always grows the same way, and drawings never change it */
 function grow(i, extra){ M.preset(i); for (var d = 0; d < 3; d++){ for (var k = 0; k < M.DAYL; k++){ M.step(); if (extra && k % 40 == 0) extra(); } } return M.P.bio; }
-var a1 = grow(0), a2 = grow(3), a3 = grow(0);
+var a1 = grow(0), s1 = M.state(), a2 = grow(3), a3 = grow(0), s3 = M.state();
 check('same scenario, same result', a1 === a3, a1 + ' vs ' + a3);
+check('same scenario, same whole state (stores, uptake and fixation counters, sugar spent, soil pools, every particle)', s1 === s3);
 var w = p.w;
 var withDrawings = grow(0, function(){
   w.draw();
   ['hairStep','arbStep','nodStep','xsStep','tipStep','aggStep','ceStep'].forEach(function(f){ if (typeof w[f] === 'function') try { w[f](); } catch (e){} });
 });
-check('microscope and scene drawings do not change the result', withDrawings === a1, withDrawings + ' vs ' + a1);
+check('microscope and scene drawings do not change the result', withDrawings === a1 && M.state() === s1, withDrawings + ' vs ' + a1);
 
 /* 3. speed is set by time, not by how often the screen redraws */
 function ticksFor(hz, speed){
@@ -76,6 +84,56 @@ check('root rot spreads less in dry soil', dryRot < wetRot - 0.2, dryRot.toFixed
 var CLAY = M.PRESETS.findIndex(function(x){ return x[1].tex === 'clay'; });
 M.preset(CLAY); days(M, 3); var wet = M.P.bio; M.preset(LIVE); days(M, 3);
 check('waterlogged roots grow less than in Living soil', wet < M.P.bio, wet.toFixed(1) + ' vs ' + M.P.bio.toFixed(1));
+
+/* 4b. fertiliser enters the soil through the simulation, whatever the screen does */
+function fertRun(drawEvery){
+  M.preset(0); M.drainFF(); M.setRun(true);
+  p.d.querySelector('#fertN').click(); p.d.querySelector('#fertP').click(); p.d.querySelector('#fertK').click();
+  for (var k = 1; k <= M.DAYL; k++){ M.step(); if (drawEvery && k % drawEvery == 0) w.draw(); }
+  return M.state();
+}
+var f1 = fertRun(1), f6 = fertRun(6), f0 = fertRun(0);
+check('fertiliser: drawing every step, every 6 steps or never gives the same model state', f1 === f6 && f6 === f0);
+check('fertiliser lands within a day', M.pend.length === 0 && M.routes.Pfun + M.routes.Proot > 0);
+var rp = open(null, true);
+check('reduced motion page opens without errors', rp.M.reduce === true && !rp.errs.length, rp.errs.join(' | '));
+rp.M.preset(0); rp.M.drainFF(); rp.M.setRun(true);
+rp.d.querySelector('#fertN').click(); rp.d.querySelector('#fertP').click(); rp.d.querySelector('#fertK').click();
+for (var k = 1; k <= rp.M.DAYL; k++){ rp.M.step(); if (k % 3 == 0) rp.w.draw(); }
+check('fertiliser: reduced motion gives the same model state as full motion', rp.M.state() === f1);
+
+/* 4c. a dry plant does not grow */
+M.preset(2); M.drainFF(); M.P.Wt = 0; var b0 = M.P.bio; M.step();
+check('with no water left, the plant does not grow', M.P.bio <= b0, b0 + ' -> ' + M.P.bio);
+
+/* 4d. Replant starts the scenario's own soil again (dry topsoil, poor potassium, extra fertiliser) */
+var rbad = [];
+for (var i = 0; i < M.PRESETS.length; i++){
+  M.preset(i); M.drainFF(); var want3 = M.state();
+  p.d.querySelector('#reset').click(); days(M, 3);
+  if (M.state() !== want3) rbad.push(M.PRESETS[i][0]);
+}
+check('for all 16 scenarios, Replant grows exactly like picking the scenario', !rbad.length, rbad.join(', '));
+
+/* 4e. a challenge starts after the scenario's quick first days, the same with or without motion */
+p.d.querySelector('#mis [data-mi="leak"]').click();
+var ca = { t0: M.act.t0, l0: M.act.l0, st: M.state() };
+rp.d.querySelector('#mis [data-mi="leak"]').click();
+check('nitrogen leak challenge: the same starting point with or without motion', rp.M.act.t0 === ca.t0 && rp.M.act.l0 === ca.l0 && rp.M.state() === ca.st, ca.t0 + '/' + rp.M.act.t0);
+check('nitrogen leak challenge: nothing counted as lost before it starts', M.lostN() - M.act.l0 === 0 && M.ff === 0);
+check('nitrogen leak challenge: a new seedling, with the clock stopped until the player is ready', M.tick === 0 && !M.S.run && /press Play/.test(p.d.querySelector('#mbanner').textContent));
+/* 4f. the outcome is decided on the exact tick, not when the screen next updates */
+for (var k = 0; k < 3 * M.DAYL; k++) M.step();
+var lostAt3 = M.lostN() - M.act.l0;
+for (var k = 0; k < M.DAYL; k++) M.step();
+M.mission();
+var msg = p.d.querySelector('#mbanner').textContent;
+check('the challenge is judged at exactly three days, even if the banner updates later', !M.act && msg.indexOf(String(lostAt3) + ' ') >= 0, lostAt3 + ' :: ' + msg);
+p.d.querySelector('#mis [data-mi="leak"]').click(); M.S.rain = 0.2;
+for (var k = 0; k <= 3 * M.DAYL; k++) M.step();
+M.mission();
+check('the nitrogen leak can be plugged by draining the clay (less rain)', /complete/i.test(p.d.querySelector('#mbanner').textContent), p.d.querySelector('#mbanner').textContent);
+rp.close(); M.setRun(false);
 
 /* 5. challenges end when the scenario changes or the plant is replanted */
 p.d.querySelector('#mis [data-mi="iron"]').click();
