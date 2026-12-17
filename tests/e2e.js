@@ -198,6 +198,35 @@ async function suite(run, BASE){
     var t4 = await page.evaluate(function(){ return { n: +document.querySelector('#swheel').getAttribute('aria-valuenow'), y: scrollY }; });
     check('11 Android finger drag turns the wheel and leaves the page still', t4.n > n3 && Math.abs(t4.y - ty0) < 2, n3 + ' -> ' + JSON.stringify(t4) + ' from y ' + ty0);
   }
+
+  /* 12. microscope drawings: pinch or double-tap to zoom, a small reset button in the drawing's top-right corner,
+     no row of zoom buttons, the drawing edge to edge on a phone; the CEC drawing runs and has no 3D model */
+  await page.click('[data-m="hair"]'); await page.locator('#mcv').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+  var mz = await page.evaluate(function(){ var c = document.querySelector('#mcv').getBoundingClientRect(), b = document.querySelector('#mreset').getBoundingClientRect();
+    return { inCorner: b.right <= c.right + 0.5 && b.right >= c.right - 24 && b.top >= c.top - 0.5 && b.top <= c.top + 24 && b.width <= 52,
+      row: !!document.querySelector('#mzin, #mzout, #mrv'), w: c.width, W: document.documentElement.clientWidth, ta: getComputedStyle(document.querySelector('#mcv')).touchAction }; });
+  check('12 reset button sits in the drawing\'s top-right corner', mz.inCorner, JSON.stringify(mz));
+  check('12 no row of zoom buttons under the drawing', !mz.row);
+  check('12 drawing runs edge to edge on a phone', mz.w >= mz.W - 1, mz.w + ' of ' + mz.W);
+  var ta = function(){ return page.evaluate(function(){ return document.querySelector('#mcv').style.touchAction; }); };
+  var mb = await page.locator('#mcv').boundingBox();
+  await page.mouse.dblclick(mb.x + mb.width * .3, mb.y + mb.height * .4); await page.waitForTimeout(200);
+  check('12 double-tap zooms the drawing in', (await ta()) === 'none', await ta());
+  await page.click('#mreset'); await page.waitForTimeout(150);
+  check('12 reset button zooms back out', (await ta()) === 'pan-y', await ta());
+  if (run.engine === 'chromium'){ /* a real two-finger pinch on Android */
+    var cdp2 = await ctx.newCDPSession(page), py0 = await page.evaluate(function(){ return scrollY; }), mx0 = mb.x + mb.width / 2, my0 = mb.y + mb.height / 2;
+    var pin = function(type, d){ return cdp2.send('Input.dispatchTouchEvent', { type: type, touchPoints: type === 'touchEnd' ? [] : [{ x: mx0 - d, y: my0, id: 1 }, { x: mx0 + d, y: my0, id: 2 }] }); };
+    await pin('touchStart', 30); for (var pd = 1; pd <= 10; pd++){ await pin('touchMove', 30 + pd * 9); await page.waitForTimeout(16); }
+    await pin('touchEnd'); await page.waitForTimeout(200);
+    var py1 = await page.evaluate(function(){ return scrollY; });
+    check('12 Android two-finger pinch zooms the drawing in and leaves the page still', (await ta()) === 'none' && Math.abs(py1 - py0) < 2, (await ta()) + ' y ' + py0 + ' -> ' + py1);
+    await page.click('#mreset'); await page.waitForTimeout(150);
+  }
+  await page.click('[data-m="cec"]'); await page.waitForTimeout(600);
+  var ce = await page.evaluate(function(){ return { dis: document.querySelector('#m3d').disabled, vis: !document.querySelector('#mcv').hidden, h: document.querySelector('#mh').textContent, g: document.querySelector('#mguide h4').textContent }; });
+  check('12 CEC drawing shown, 3D button off for it', ce.dis && ce.vis && /CEC/.test(ce.h), JSON.stringify(ce));
+  await page.click('[data-m="hair"]'); await page.waitForTimeout(150);
   await page.click('#scur');
   check('11 tapping the scenario name opens the list of 16', await page.isVisible('#scenDlg') && (await page.locator('#slist button[data-i]').count()) === 16);
   await page.click('#scenX'); await page.waitForTimeout(300);
