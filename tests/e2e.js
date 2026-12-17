@@ -12,7 +12,7 @@
     7 the larger-text button at every size, in every language
     8 the 3D microscope loads three.js from the saved copy
     9 sharing and install steps        10 broken saved data
-   11 the scenario wheel: fits on the soil at every width, language and text size; a drag turns it
+   11 the scenario wheel: fits beside the picture at every width, language and text size; a drag turns it
       without scrolling the page; a tap steps one
    On the iPhone run, "no network" means the server stops answering, because WebKit under
    Playwright refuses every page load in its own offline mode. */
@@ -94,16 +94,18 @@ async function suite(run, BASE){
     });
   }
 
-  /* the scenario wheel inside the soil part of the scene, tall enough to turn; its name right below the scene,
-     ending under the wheel on the right, whole and on screen */
+  /* the scenario wheel beside the picture on its right, as tall as the picture and covering none of it;
+     its name right below the picture, ending under the wheel, whole and on screen */
   async function wheelFit(){
     return page.evaluate(function(){
       var sc = document.querySelector('#scene').getBoundingClientRect(), w = document.querySelector('#swheel').getBoundingClientRect(),
-        l = document.querySelector('#scur'), lr = l.getBoundingClientRect(), ground = sc.top + sc.height * 268 / 760, bad = [];
-      if (w.top < ground || w.left < sc.left || w.right > sc.right || w.bottom > sc.bottom) bad.push('wheel outside the soil');
+        l = document.querySelector('#scur'), lr = l.getBoundingClientRect(), bad = [];
+      if (w.left < sc.right + 2 || w.top < sc.top - 1 || w.bottom > sc.bottom + 1 || w.right > window.innerWidth) bad.push('wheel not beside the picture on the right, or off screen');
       if (w.height < 80) bad.push('wheel only ' + Math.round(w.height) + 'px tall');
-      if (lr.top < sc.bottom - 0.5 || lr.top > sc.bottom + 16) bad.push('name not right below the wheel (' + Math.round(lr.top - sc.bottom) + 'px)');
-      if (lr.right < w.right - 1 || lr.left < 0 || lr.right > window.innerWidth || w.left < sc.left + sc.width / 2) bad.push('wheel not on the right, or name not under it or off screen');
+      if (w.width < 44) bad.push('wheel only ' + Math.round(w.width) + 'px wide');
+      if (sc.width < 240) bad.push('picture only ' + Math.round(sc.width) + 'px wide');
+      if (lr.top < sc.bottom - 0.5 || lr.top > sc.bottom + 16) bad.push('name not right below the picture (' + Math.round(lr.top - sc.bottom) + 'px)');
+      if (lr.right < w.right - 1 || lr.left < 0 || lr.right > window.innerWidth) bad.push('name not under the wheel or off screen');
       if (l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1) bad.push('name cut off');
       return bad.length ? bad.join(', ') + ' [' + Math.round(sc.width) + 'px "' + l.textContent + '"]' : '';
     });
@@ -152,7 +154,7 @@ async function suite(run, BASE){
       }
       await page.setViewportSize(vp); await page.waitForTimeout(120);
       check(tag + 'title shown whole at 360 to 440 px', !cut.length, cut.join(' ; '));
-      check('11 ' + L + ' text size ' + (s + 1) + ': scenario wheel and name fit on the soil at 360 to 440 px', !wfit.length, wfit.slice(0, 4).join(' ; '));
+      check('11 ' + L + ' text size ' + (s + 1) + ': scenario wheel beside the picture and name fit at 360 to 440 px', !wfit.length, wfit.slice(0, 4).join(' ; '));
       await page.click('#fsbtn');
     }
   }
