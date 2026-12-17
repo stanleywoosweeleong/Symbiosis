@@ -113,6 +113,7 @@ var TITLES = { zh: '根系共生实验室', en: 'Root symbiosis lab', ms: 'Makma
   check('share box present', !!share);
   check('share box has the QR code', !!share.querySelector('svg[aria-label="QR"]'));
   var wa = d.getElementById('shareWa');
+  check('WhatsApp is the filled button before any tap', wa.classList.contains('hl') && !d.getElementById('shareCopy').classList.contains('hl'));
   check('WhatsApp link carries the app address', /^https:\/\/wa\.me\/\?text=/.test(wa.href) && decodeURIComponent(wa.href).indexOf('https://stanleywoosweeleong.github.io/Symbiosis/') > 0, wa.href);
   r.$('#shareTxt').value = 'Hello farmers';
   r.$('#shareTxt').dispatchEvent(new r.w.Event('input', { bubbles: true }));
@@ -122,6 +123,10 @@ var TITLES = { zh: '根系共生实验室', en: 'Root symbiosis lab', ms: 'Makma
   r.w.navigator.clipboard = { writeText: function(){ return Promise.resolve(); } };
   r.tap('#shareCopy'); await sleep(20);
   check('copy link says it copied', /copied/i.test(r.text('#shareStatus')), r.text('#shareStatus'));
+  check('the tapped copy button fills and shows a tick', r.$('#shareCopy').classList.contains('hl') && /✓/.test(r.$('#shareCopy').textContent) && !wa.classList.contains('hl'), r.$('#shareCopy').className + ' ' + wa.className);
+  wa.addEventListener('click', function(e){ e.preventDefault(); });
+  r.tap('#shareWa'); await sleep(20);
+  check('tapping WhatsApp moves the highlight back to it', wa.classList.contains('hl') && !r.$('#shareCopy').classList.contains('hl') && !/✓/.test(r.$('#shareCopy').textContent));
 
   /* ---------- simulation, scenarios, quiz, recent runs ---------- */
   var before = r.errs.length;

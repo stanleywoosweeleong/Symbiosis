@@ -371,7 +371,11 @@ h1 .ts{display:none}h1.short .tl{display:none}h1.short .ts{display:inline}
 .share label{display:block;font-weight:700;margin:4px 0 6px}
 #shareTxt{width:100%;min-height:96px;font:inherit;font-size:calc(17px*var(--k));line-height:1.5;padding:10px 12px;border-radius:10px;border:1.5px solid var(--band-line);background:var(--band-card);color:var(--band-ink);resize:vertical;box-sizing:border-box}
 .shbtns{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
-.shbtns .wa{background:#1f7a45;border-color:#1f7a45;color:#fff;text-decoration:none}
+.shbtns>.btn,.shbtns>button{flex:1 1 11em;justify-content:center;text-decoration:none}
+/* the button tapped last is the filled one; the other is outlined, so the highlight always follows the tap */
+.shbtns>.hl{background:#145a32;border-color:#145a32;color:#fff}
+.shbtns>.wa:not(.hl){border-color:#145a32;color:#145a32}
+html[data-theme=dark] .shbtns>.wa:not(.hl){border-color:#7fd6a0;color:#7fd6a0}
 #shareStatus{min-height:1.5em;margin:0;font-weight:700}
 #shareStatus.err{color:var(--bad-t)}
 .wb-row{margin:14px 0 0;font-weight:700}
@@ -550,7 +554,7 @@ html:not([lang^=zh]) #limit{margin-left:.3em}
   <h2 class="sec" id="shareH">Share</h2>
   <div class="qr"><svg role="img" aria-label="QR" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h37v37H0z"/><path stroke="#000000" d="M2 2.5h7m2 0h1m3 0h1m2 0h6m1 0h1m2 0h7M2 3.5h1m5 0h1m3 0h1m1 0h6m2 0h1m3 0h1m1 0h1m5 0h1M2 4.5h1m1 0h3m1 0h1m1 0h3m1 0h2m2 0h3m1 0h3m3 0h1m1 0h3m1 0h1M2 5.5h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h3m3 0h1m1 0h2m2 0h1m1 0h3m1 0h1M2 6.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m2 0h1m1 0h3m1 0h1M2 7.5h1m5 0h1m1 0h2m1 0h1m3 0h2m3 0h3m3 0h1m5 0h1M2 8.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M10 9.5h3m3 0h2m5 0h3M2 10.5h1m1 0h5m2 0h3m1 0h3m1 0h1m4 0h3m1 0h5M3 11.5h1m1 0h2m2 0h2m1 0h2m2 0h1m1 0h1m1 0h3m1 0h2m2 0h2m1 0h2m1 0h1M2 12.5h1m2 0h1m1 0h3m3 0h2m2 0h1m2 0h1m1 0h2m2 0h1m3 0h1m1 0h2M2 13.5h2m1 0h1m3 0h1m3 0h2m1 0h1m1 0h1m2 0h5m1 0h2m1 0h4M3 14.5h2m1 0h1m1 0h1m1 0h2m1 0h1m6 0h1m3 0h4m3 0h1m1 0h1M4 15.5h4m2 0h1m4 0h5m2 0h1m1 0h2m1 0h2m3 0h3M3 16.5h1m1 0h1m2 0h5m8 0h1m1 0h1m3 0h2m1 0h1m2 0h1M5 17.5h2m3 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h5m1 0h3m1 0h1m1 0h1M2 18.5h3m2 0h3m1 0h1m2 0h1m4 0h1m1 0h2m1 0h4m1 0h2m3 0h1M2 19.5h1m1 0h4m1 0h1m2 0h3m4 0h7m1 0h3m1 0h4M4 20.5h5m3 0h1m4 0h3m2 0h1m5 0h3m1 0h2M3 21.5h5m2 0h1m1 0h2m1 0h2m1 0h4m1 0h2m1 0h2m1 0h4M3 22.5h1m1 0h2m1 0h1m2 0h1m2 0h5m3 0h1m3 0h2m1 0h3m2 0h1M2 23.5h1m3 0h2m3 0h1m1 0h5m2 0h1m2 0h1m1 0h1m2 0h2m1 0h1m2 0h1M2 24.5h1m2 0h1m1 0h3m3 0h1m1 0h4m3 0h1m1 0h1m1 0h1m3 0h1m2 0h1M2 25.5h1m3 0h2m1 0h3m3 0h1m1 0h1m5 0h6m1 0h3M2 26.5h1m1 0h1m1 0h1m1 0h3m2 0h1m2 0h2m1 0h1m2 0h1m1 0h1m1 0h5M10 27.5h3m1 0h1m1 0h1m1 0h1m1 0h3m3 0h1m3 0h1m1 0h1m1 0h1M2 28.5h7m2 0h1m2 0h2m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m1 0h1m1 0h2M2 29.5h1m5 0h1m1 0h1m5 0h1m1 0h1m2 0h6m3 0h3M2 30.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m5 0h2m1 0h1m2 0h6m1 0h1M2 31.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h5m2 0h1m3 0h2m2 0h1m2 0h2M2 32.5h1m1 0h3m1 0h1m1 0h1m1 0h2m5 0h1m1 0h1m2 0h6m1 0h2M2 33.5h1m5 0h1m3 0h1m1 0h3m1 0h1m2 0h4m2 0h2m1 0h3M2 34.5h7m1 0h1m1 0h3m1 0h1m2 0h1m1 0h1m2 0h4m1 0h1m3 0h1"/></svg><p id="shareP"></p></div>
   <label for="shareTxt" id="shareL"></label><textarea id="shareTxt" name="shareTxt" autocomplete="off"></textarea>
-  <div class="shbtns"><a class="btn wa" id="shareWa" target="_blank" rel="noopener"></a><button type="button" id="shareCopy"></button><button type="button" id="instbtn" hidden></button></div>
+  <div class="shbtns"><a class="btn wa hl" id="shareWa" target="_blank" rel="noopener"></a><button type="button" id="shareCopy"></button><button type="button" id="instbtn" hidden></button></div>
   <p id="shareStatus" role="status" aria-live="polite"></p>
   <p class="wb-row" id="wbrow"><span class="wb-more" id="wbmore"></span><a class="wb-link" href="https://woobrothers.my/" translate="no">Woo Brothers · woobrothers.my</a></p>
  </div>
@@ -2540,10 +2544,16 @@ $('#shareWa').textContent=TL('分享到 WhatsApp','Share on WhatsApp','Kongsi di
 $('#shareTxt').addEventListener('input',()=>{$('#shareWa').href=waHref()});
 $('#shareCopy').textContent=TL('复制链接','Copy link','Salin pautan');
 function sayShare(m,err){const p=$('#shareStatus');p.className=err?'err':'';p.textContent=m}
+// highlight follows the tap: the tapped button fills, the other goes back to an outline
+let shareT=0;
+function shareHL(b){document.querySelectorAll('.shbtns>.hl').forEach(e=>e.classList.remove('hl'));b.classList.add('hl')}
+function copyLabel(){$('#shareCopy').textContent=TL('复制链接','Copy link','Salin pautan')}
+function copiedOK(){const b=$('#shareCopy');shareHL(b);b.textContent='✓ '+TL('已复制','Copied','Disalin');clearTimeout(shareT);shareT=setTimeout(copyLabel,3000)}
+$('#shareWa').addEventListener('click',()=>{shareHL($('#shareWa'));clearTimeout(shareT);copyLabel();sayShare(TL('正在打开 WhatsApp','Opening WhatsApp','Membuka WhatsApp'))});
 $('#shareCopy').onclick=()=>{
  const ok=TL('链接已复制','Link copied','Pautan disalin'),no=TL('无法自动复制。请长按上面框里的链接手动复制。','Couldn’t copy automatically. Press and hold the link in the box above to copy it.','Tidak dapat menyalin secara automatik. Tekan lama pautan dalam kotak di atas untuk menyalinnya.');
- const fb=()=>{const t=$('#shareTxt'),k=t.value.indexOf(APPURL);t.focus();if(k>=0)t.setSelectionRange(k,k+APPURL.length);else t.select();let d=false;try{d=document.execCommand('copy')}catch(e){}sayShare(d?ok:no,!d)};
- try{navigator.clipboard.writeText(APPURL).then(()=>sayShare(ok),fb)}catch(e){fb()}
+ const fb=()=>{const t=$('#shareTxt'),k=t.value.indexOf(APPURL);t.focus();if(k>=0)t.setSelectionRange(k,k+APPURL.length);else t.select();let d=false;try{d=document.execCommand('copy')}catch(e){}sayShare(d?ok:no,!d);if(d)copiedOK();else shareHL($('#shareCopy'))};
+ try{navigator.clipboard.writeText(APPURL).then(()=>{sayShare(ok);copiedOK()},fb)}catch(e){fb()}
 };
 $('#wbmore').textContent=TL('更多软件：','More apps: ','Lagi aplikasi: ');
 

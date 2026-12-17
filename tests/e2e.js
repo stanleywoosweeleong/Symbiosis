@@ -267,6 +267,13 @@ async function suite(run, BASE){
   await page.fill('#shareTxt', 'Root lab test');
   var wa = await page.getAttribute('#shareWa', 'href');
   check('9 WhatsApp link follows the edited message', wa === 'https://wa.me/?text=' + encodeURIComponent('Root lab test'), wa);
+  await page.click('#shareCopy'); await page.waitForTimeout(300);
+  var hl = await page.evaluate(function(){ var c = document.getElementById('shareCopy'), w = document.getElementById('shareWa');
+    return { copy: c.classList.contains('hl'), wa: w.classList.contains('hl'), status: document.getElementById('shareStatus').textContent,
+      fill: getComputedStyle(c).backgroundColor, waFill: getComputedStyle(w).backgroundColor,
+      fits: [c, w].every(function(b){ return b.scrollWidth <= b.clientWidth + 1; }) }; });
+  check('9 Copy link: the tapped button is the filled one, WhatsApp goes back to an outline', hl.copy && !hl.wa && hl.fill !== hl.waFill && hl.status.length > 0, JSON.stringify(hl));
+  check('9 share buttons: labels fit inside the buttons', hl.fits, JSON.stringify(hl));
   var steps = await page.evaluate(function(){ return typeof instSteps === 'function' ? instSteps().t : document.getElementById('insth').textContent; });
   if (run.engine === 'webkit'){
     check('9 iPhone: Install button shown', await page.isVisible('#instbtn'));
