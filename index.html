@@ -1183,7 +1183,7 @@ function okeyFit(){
  const warn=['lockP','al','burn','leach','aph'].sort((x,y)=>tt(NM[y]).length-tt(NM[x]).length).slice(0,2);
  ul.style.minHeight='';ul.innerHTML=['root','myco','rhiz','bact','path',...warn].map(k=>`<li><svg viewBox="-6 -6 12 12"></svg><span>${tt(NM[k])}</span></li>`).join('');
  ul.style.minHeight=ul.offsetHeight+'px';okeyK='';okey()}
-let okeyRaf=0;if(window.ResizeObserver)new ResizeObserver(()=>{cancelAnimationFrame(okeyRaf);okeyRaf=requestAnimationFrame(okeyFit)}).observe($('.under'));
+addEventListener('resize',okeyFit);addEventListener('load',okeyFit);if(document.fonts)document.fonts.ready.then(()=>{okeyW='';okeyFit()});
 function okey(){
  const it=[['root',tt('Root')]];
  if(S.myco)it.push(['myco',tt('Fungal hyphae')]);
@@ -2493,7 +2493,7 @@ const FS=['','fs1','fs2'];let fsNow=0;try{fsNow=+localStorage.getItem('rsl-fs')|
 function applyFs(){document.documentElement.classList.remove('fs1','fs2');if(FS[fsNow])document.documentElement.classList.add(FS[fsNow])}
 applyFs();fitTitle();
 $('#fsbtn').setAttribute('aria-label',TL('文字大小','Text size','Saiz teks'));
-$('#fsbtn').onclick=()=>{fsNow=(fsNow+1)%3;try{localStorage.setItem('rsl-fs',String(fsNow))}catch(e){}applyFs();resize();fitTitle()};
+$('#fsbtn').onclick=()=>{fsNow=(fsNow+1)%3;try{localStorage.setItem('rsl-fs',String(fsNow))}catch(e){}applyFs();resize();fitTitle();okeyFit()};
 
 // share box: QR code, WhatsApp, copy link, Woo Brothers
 const shareDefault=()=>TL('根系共生实验室：看植物怎样用糖和土里的真菌、细菌交换水和养分。有模拟、显微镜、挑战和测验，离线也能用。',
