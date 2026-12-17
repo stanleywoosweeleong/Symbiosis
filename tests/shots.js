@@ -8,20 +8,17 @@ srv.listen(0,async function(){var B='http://127.0.0.1:'+srv.address().port+'/Sym
  async function grab(page,name,a,bsel){var r=await page.evaluate(function(q){var x=document.querySelector(q[0]).getBoundingClientRect(),y=document.querySelector(q[1]).getBoundingClientRect();return [x.top+scrollY,y.bottom+scrollY]},[a,bsel]);
   var vw=page.viewportSize();var buf=await page.screenshot({type:'jpeg',quality:50,fullPage:true,clip:{x:0,y:Math.max(0,r[0]-6),width:vw.width,height:r[1]-r[0]+12}});
   var s=buf.toString('base64');for(var i=0;i<s.length;i+=8000)console.log('SHOT'+name+' '+s.slice(i,i+8000));}
- for(var [lang,fs_,k,wide,mic] of [['zh',0,0,0,'c3'],['en',0,0,1,'c3'],['ms',0,0,0,'c3']]){
-  var dd=Object.assign({},d);if(wide){dd.viewport={width:1280,height:900};dd.isMobile=false;dd.hasTouch=false;dd.deviceScaleFactor=1}
-  var c=await b.newContext(dd);await c.addInitScript(function(a){localStorage.setItem('rsl-lang',a[0]);localStorage.setItem('rsl-fs',String(a[1]))},[lang,fs_]);var page=await c.newPage();
+
+ for(var [lang,fs_,mode] of [['zh',0,'wheel'],['ms',2,'wheel'],['zh',0,'card'],['en',0,'card'],['zh',0,'chart'],['en',2,'chart'],['zh',0,'c3']]){
+  var c=await b.newContext(d);await c.addInitScript(function(a){localStorage.setItem('rsl-lang',a[0]);localStorage.setItem('rsl-fs',String(a[1]))},[lang,fs_]);var page=await c.newPage();
   page.on('pageerror',e=>console.log('PAGEERR '+e.message));
-  await page.goto(B);await page.waitForTimeout(1200);
-  var name=lang+fs_+'_'+(k+1)+(wide?'W':'')+(mic||'');
-  if(!mic){await page.focus('#swheel');await page.keyboard.press('Home');for(var j=0;j<k;j++)await page.keyboard.press('ArrowUp');await page.evaluate(()=>document.activeElement.blur());
-   if(k==0){await page.keyboard.press('ArrowUp');await page.waitForTimeout(400);await page.focus('#swheel');await page.keyboard.press('Home');await page.evaluate(()=>document.activeElement.blur())}
-   await page.waitForTimeout(3000);await grab(page,name+'a','.scene-wrap','.under');
-   console.log('STATE '+name+' '+await page.evaluate(()=>window.__ev?window.__ev('JSON.stringify({bio:P.bio.toFixed(0),fe:P.fe.toFixed(2),N:soilN,rd:P.rd.toFixed(2),rootBot:Math.round(rootBot),deepN,ff,salt:saltF().toFixed(2)})'):'no ev'));}
-  else if(mic=='cec'){await page.locator('#micro').scrollIntoViewIfNeeded();await page.click('[data-m="cec"]');await page.waitForTimeout(5000);
-   await grab(page,name+'a','.mbar','#mzh');
-   if(!wide){var mb=await page.locator('#mcv').boundingBox();await page.mouse.dblclick(mb.x+mb.width*.3,mb.y+mb.height*.45);await page.waitForTimeout(1500);await grab(page,name+'z','#mcv','#mzh');
-    await grab(page,name+'t','.mtext','.mtext');}}
-  else{await page.locator('#micro').scrollIntoViewIfNeeded();await page.click('[data-m="'+(mic=='c3'?'cec':'hair')+'"]');await page.click('#m3d');await page.waitForTimeout(5000);await grab(page,name+'a','.mbar','#mzh');await page.waitForTimeout(6000);await grab(page,name+'b','#m3','#m3');}
+  await page.goto(B);await page.waitForTimeout(1200);var name=lang+fs_+mode;
+  if(mode=='wheel'){for(var k of [15,0,9]){await page.focus('#swheel');await page.keyboard.press('Home');for(var j=0;j<k;j++)await page.keyboard.press('ArrowUp');await page.evaluate(()=>document.activeElement.blur());await page.waitForTimeout(2500);
+    await grab(page,name+k,'.scene-wrap','#play');console.log('STATE '+name+k+' playTop='+await page.evaluate(()=>Math.round(document.querySelector('#play').getBoundingClientRect().top+scrollY)));}}
+  else if(mode=='card'){await page.evaluate(()=>window.__ev("S.run=false;S.tex='sand';for(let i=0;i<DAYL*9;i++)step();panel()"));await page.locator('#bio').scrollIntoViewIfNeeded();await page.waitForTimeout(500);await grab(page,name,'.big','#sugarR');
+    await page.evaluate(()=>window.__ev("S.tex='loam';for(let i=0;i<DAYL*9;i++)step();panel()"));await page.waitForTimeout(300);await grab(page,name+'b','.big','#msg');}
+  else if(mode=='chart'){await page.evaluate(()=>window.__ev("S.run=false;S.temp=37;S.rain=.12;for(let i=0;i<DAYL*2;i++)step();syncUI&&syncUI();panel()"));await page.locator('#lrc').scrollIntoViewIfNeeded();await page.waitForTimeout(500);await grab(page,name,'#ppfd','#lkey');
+    await page.evaluate(()=>window.__ev("S.temp=26;S.rain=.6;for(let i=0;i<DAYL*2;i++)step();panel()"));await page.waitForTimeout(300);await grab(page,name+'b','#ppfd','#lkey');}
+  else{await page.locator('#micro').scrollIntoViewIfNeeded();await page.click('[data-m="cec"]');await page.click('#m3d');await page.waitForTimeout(6000);await grab(page,name,'#m3','#mzh');}
   await c.close();}
- await b.close();srv.close();});
+ await b.close();srv.close();process.exit(0);});
