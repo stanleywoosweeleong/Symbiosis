@@ -10,14 +10,22 @@ var INDEX = fs.readFileSync(path.join(ROOT, 'index.html'));
 var PNG_SIG = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
 function png(tag){ return Buffer.concat([PNG_SIG, Buffer.from(tag)]); }
 function newIndex(tag){ return Buffer.from(INDEX.toString('utf8').replace(/<\/html>\s*$/, '<!-- ' + tag + ' -->\n</html>\n')); }
-var SHELL_FILES = ['index.html', 'manifest.webmanifest', 'icons/root-symbiosis-icon.svg', 'icons/root-symbiosis-favicon-64.png', 'icons/root-symbiosis-icon-192.png', 'icons/root-symbiosis-icon-512.png',
-  'icons/root-symbiosis-icon-maskable-192.png', 'icons/root-symbiosis-icon-maskable-512.png', 'icons/root-symbiosis-apple-touch-icon.png', 'og.png'];
+var SCRIPTS = ['js/i18n.js', 'js/engine.js', 'js/scene.js', 'js/controls.js', 'js/microscope.js', 'js/app.js'];
+var SHELL_FILES = ['index.html'].concat(SCRIPTS, ['manifest.webmanifest', 'icons/root-symbiosis-icon.svg', 'icons/root-symbiosis-favicon-64.png', 'icons/root-symbiosis-icon-192.png', 'icons/root-symbiosis-icon-512.png',
+  'icons/root-symbiosis-icon-maskable-192.png', 'icons/root-symbiosis-icon-maskable-512.png', 'icons/root-symbiosis-apple-touch-icon.png', 'og.png']);
 
 (async function(){
   /* the shell list in sw.js matches files that really exist */
   var listed = (SRC.match(/var SHELL = \[([\s\S]*?)\];/)[1].match(/"\.\/[^"]+"/g) || []).map(function(s){ return s.slice(3, -1); });
   check('sw.js lists ' + SHELL_FILES.length + ' shell files', listed.length === SHELL_FILES.length - 1);
   SHELL_FILES.forEach(function(f){ check('shell file exists: ' + f, fs.existsSync(path.join(ROOT, f))); });
+  /* the scripts: index.html loads exactly the files in js/, in order, each stamped with its own content hash, so a
+     change to any script changes index.html and installed copies update */
+  var tags = (INDEX.toString().match(/<script src="[^"]+"><\/script>/g) || []).map(function(t){ return t.match(/src="([^"?]+)/)[1]; });
+  var onDisk = fs.readdirSync(path.join(ROOT, 'js')).filter(function(f){ return /\.js$/.test(f); }).map(function(f){ return 'js/' + f; }).sort();
+  check('index.html loads every script in js/, in order', JSON.stringify(tags) === JSON.stringify(SCRIPTS) && JSON.stringify(onDisk) === JSON.stringify(SCRIPTS.slice().sort()));
+  var stamp = require('../tools/stamp.js');
+  check('every script stamp in index.html matches the script (run node tools/stamp.js)', stamp.stamped(INDEX.toString()) === INDEX.toString() && /js\/engine\.js\?v=[0-9a-f]{10}"/.test(INDEX.toString()));
   check('index.html carries the permanent app marker', INDEX.toString().indexOf('<meta name="app-id" content="woo-symbiosis-lab">') > 0);
 
   /* index.html check: new marker, old title marker, and things that are not the app */
@@ -42,14 +50,23 @@ var SHELL_FILES = ['index.html', 'manifest.webmanifest', 'icons/root-symbiosis-i
   check('offline: app opens from the saved copy', txt.indexOf('woo-symbiosis-lab') > 0);
   var r2 = await w.nav('README.md');
   check('offline: unsaved other page shows the offline note', r2.status === 503);
+  var stampOf = function(f){ return INDEX.toString().match(new RegExp(f.replace('.', '\\.') + '\\?v=([0-9a-f]+)'))[1]; };
+  for (var si = 0; si < SCRIPTS.length; si++){
+    var rs = await w.get(SCRIPTS[si] + '?v=' + stampOf(SCRIPTS[si]));
+    var body = rs && rs.status === 200 ? Buffer.from(await rs.arrayBuffer()) : null;
+    check('offline: ' + SCRIPTS[si] + ' opens from the saved copy, as the page asks for it', !!body && body.equals(fs.readFileSync(path.join(ROOT, SCRIPTS[si]))));
+  }
   w.net.offline = false;
 
   /* 3. a new version: all files downloaded, then saved together, windows told */
   var v2 = newIndex('v2'), icon2 = png('new icon bytes');
   w.net.over[u('index.html')] = { body: v2 };
   w.net.over[u('icons/root-symbiosis-icon-192.png')] = { body: icon2 };
+  var eng2 = Buffer.from('/* engine v2 */\n' + fs.readFileSync(path.join(ROOT, 'js/engine.js'), 'utf8'));
+  w.net.over[u('js/engine.js')] = { body: eng2 };
   await w.check();
   check('update: new index saved', w.cached('index.html').equals(v2));
+  check('update: the changed script saved with it', w.cached('js/engine.js').equals(eng2));
   check('update: new icon saved with it', w.cached('icons/root-symbiosis-icon-192.png').equals(icon2));
   check('update: open window told once', w.msgs.length === 1 && w.msgs[0] === 'updated');
 

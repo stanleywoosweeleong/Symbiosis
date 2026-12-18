@@ -37,7 +37,7 @@ var server = http.createServer(function(req, res){
 });
 var HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 function version(tag){ return HTML.replace(/<\/html>\s*$/, '<!-- e2e ' + tag + ' -->\n</html>\n'); }
-var SHELL = ['index.html', 'manifest.webmanifest', 'icons/root-symbiosis-icon-192.png', 'icons/root-symbiosis-icon-512.png',
+var SHELL = ['index.html', 'js/i18n.js', 'js/engine.js', 'js/scene.js', 'js/controls.js', 'js/microscope.js', 'js/app.js', 'manifest.webmanifest', 'icons/root-symbiosis-icon-192.png', 'icons/root-symbiosis-icon-512.png',
   'icons/root-symbiosis-apple-touch-icon.png', 'og.png'];
 var CACHE = 'symbiosis-shell';
 

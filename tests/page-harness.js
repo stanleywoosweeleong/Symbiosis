@@ -5,7 +5,12 @@
 var fs = require('fs'), path = require('path');
 var jsdom = require('jsdom'), JSDOM = jsdom.JSDOM;
 var ROOT = path.join(__dirname, '..');
-var HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+/* index.html loads its scripts from js/; jsdom here gets them inline, each still its own classic script, so they
+   share one global scope exactly as in a browser. PAGE is index.html as served; HTML is the same with the scripts inlined. */
+var PAGE = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+var SCRIPTS = [];
+var HTML = PAGE.replace(/<script src="(js\/[\w-]+\.js)\?v=[0-9a-f]+"><\/script>/g, function(m, rel){
+  SCRIPTS.push(rel); return '<script>\n' + fs.readFileSync(path.join(ROOT, rel), 'utf8') + '</script>'; });
 var SCOPE = 'https://example.test/Symbiosis/';
 
 function ctx2d(){
@@ -41,4 +46,4 @@ function open(opt){
     text: function(sel){ var el = $(sel); return el ? el.textContent : ''; },
     close: function(){ w.close(); } };
 }
-module.exports = { open: open, HTML: HTML, ROOT: ROOT, SCOPE: SCOPE };
+module.exports = { open: open, HTML: HTML, PAGE: PAGE, SCRIPTS: SCRIPTS, ROOT: ROOT, SCOPE: SCOPE };

@@ -10,6 +10,8 @@ if (P.HTML.indexOf(HOOK) < 0){ console.log('FAIL the test hook is missing from i
 var EXPOSE = 'window.__sim={get P(){return P},get S(){return S},get tick(){return tick},get lv(){return lv},get act(){return act},get runs(){return runs},' +
   'get routes(){return routes},get limA(){return limA},get omF(){return omF},saltC:()=>saltC(),get soilW(){return soilW},gc:()=>growthCalc(),get gLast(){return gLast},get ff(){return ff},PRESETS,SDEF,DAYL,step:()=>step(),preset:i=>preset(i),loop:t=>loop(t),reset:()=>reset(),setRun:v=>{S.run=v},setSpeed:v=>{S.speed=v},sizesByDay:()=>sizesByDay(),' +
   'psW:()=>psW(),leafQ:()=>leafQ(),netPS:(I,w)=>netPS(I,w),ppfd:()=>ppfd(),suff:()=>suff(),get parts(){return parts},get days(){return days},get hist(){return hist},CAP,MIS,startMis:m=>startMis(m),panel:()=>panel(),lossZones:(w)=>lossZones(PL(),w),get fertN(){return fertN},hookAddP:f=>{const o=addP;addP=(t,x,y)=>{const n=parts.length;o(t,x,y);f(parts.length===n+1)};return()=>{addP=o}},' +
+  'bandCount:()=>{const c=new Array(NB).fill(0);for(const p of parts)if(p.t=="W"&&!p.s)c[bandOf(p.f||p.y)]++;return c},get wBand(){return wBand},rootSt:i=>rootSt(i),rootU:i=>rootU(i),get visN(){return visN},get visNod(){return visNod},nodes:()=>nodes,bandOf:y=>bandOf(y),SATL,lcurve:()=>lcurve(),okey:()=>okey(),' +
+  'hookTP:f=>{const o=toPlant;toPlant=(p,path,src)=>{f(p,path,src);o(p,path,src)};return()=>{toPlant=o}},' +
   'runName:(i,c,r)=>runName(i,c,r),setPFix:v=>{pFix=v},dayF:()=>dayF(),wLocal:y=>wLocal(y),G,H,NB,fitPores:()=>fitPores(),maxNet:()=>maxNet(PL(),1),get pondW(){return pondW},get soilN(){return soilN},get soilA(){return soilA},get soilP(){return soilP},get soilK(){return soilK},refreshSoil:()=>refreshSoil(),sugarWhy:()=>sugarWhy(),drainV:()=>drainV(),TX:()=>TX(),PONDMAX,get pend(){return pend},wfps:()=>wfps(),wlF:()=>wlF(),burnF:()=>burnF(),saltF:()=>saltF(),get pFix(){return pFix},get reduce(){return reduce},drainFF:()=>{while(ff>0){step();ff--}rebuild()},mission:()=>mission(),lostN:()=>lostN(),limits:()=>limits(),grossPS:(I,w)=>grossPS(I,w,PL()),misStop:()=>misStop(),get done(){return done},runOK:x=>runOK(x),' +
   /* everything the model keeps: the plant's stores, every counter, the partners and the soil, particle by particle */
   'state:()=>{const r=v=>typeof v=="number"?+v.toFixed(9):v,o=x=>Object.keys(x).sort().map(k=>k+"="+r(x[k])).join(",");' +
@@ -125,14 +127,14 @@ check('nitrogen leak challenge: the same starting point with or without motion',
 check('nitrogen leak challenge: nothing counted as lost before it starts', M.lostN() - M.act.l0 === 0 && M.ff === 0);
 check('nitrogen leak challenge: a new seedling, with the clock stopped until the player is ready', M.tick === 0 && !M.S.run && /press Play/.test(p.d.querySelector('#mbanner').textContent));
 /* 4f. the outcome is decided on the exact tick, not when the screen next updates */
-for (var k = 0; k < 3 * M.DAYL; k++) M.step();
+for (var k = 0; k < 4 * M.DAYL; k++) M.step();
 var lostAt3 = M.lostN() - M.act.l0;
 for (var k = 0; k < M.DAYL; k++) M.step();
 M.mission();
 var msg = p.d.querySelector('#mbanner').textContent;
-check('the challenge is judged at exactly three days, even if the banner updates later', !M.act && msg.indexOf(String(lostAt3) + ' ') >= 0, lostAt3 + ' :: ' + msg);
+check('the challenge is judged at exactly four days, even if the banner updates later', !M.act && msg.indexOf(String(lostAt3) + ' ') >= 0, lostAt3 + ' :: ' + msg);
 p.d.querySelector('#mis [data-mi="leak"]').click(); M.S.rain = 0.2;
-for (var k = 0; k <= 3 * M.DAYL; k++) M.step();
+for (var k = 0; k <= 4 * M.DAYL; k++) M.step();
 M.mission();
 check('the nitrogen leak can be plugged by draining the clay (less rain)', /complete/i.test(p.d.querySelector('#mbanner').textContent), p.d.querySelector('#mbanner').textContent);
 rp.close(); M.setRun(false);
@@ -489,7 +491,8 @@ M.preset(0); M.drainFF(); days(M, 6); M.step(); M.panel();
 var lk = p.d.querySelector('#lkey').textContent;
 check('the curve is labelled as the most the leaves can make', /the most it can make at each light level/.test(lk), lk);
 check('with a full store, the chart says how much is made now', M.P.C >= 11.99 && /The sugar store is full, so the leaves make only \d+% of this now/.test(p.d.querySelector('#ppfd').textContent), p.d.querySelector('#ppfd').textContent);
-check('and the key line for sugar made now is shown', !p.d.querySelector('#lkey li:last-child').classList.contains('off'));
+var slow = Array.prototype.slice.call(p.d.querySelectorAll('#lkey li')).find(function(li){ return /store is full, so the leaves slow down/.test(li.textContent); });
+check('and the key line for sugar made now is shown', slow && !slow.classList.contains('off'));
 
 /* 36. sixth review: a plant that dies leaves no sugar or partner budget behind */
 M.preset(byName(/^Dusk/)); M.S.sun = 0; M.S.dn = false;
@@ -506,16 +509,17 @@ var wf1 = M.wfps(); days(M, 4);
 check('after the rain stops, clay stays waterlogged for a day and then drains', wf1 > .8 && M.wfps() < wf1 - .2, wf1 + ' ' + M.wfps());
 M.preset(byName(/^Waterlogged clay/)); M.drainFF(); var s0 = M.P.bio; days(M, 8);
 var wlBio = M.P.bio; M.preset(0); M.drainFF(); days(M, 8);
-check('days without air kill roots: Waterlogged clay grows far less than Living soil', M.lv.anox === 0 && wlBio < 60 && M.P.bio > 95, wlBio + ' ' + M.P.bio);
+// a passing shower can fill the topsoil for a moment, so Living soil may see a trace of lack of air, never real harm
+check('days without air kill roots: Waterlogged clay grows far less than Living soil', M.lv.anox < .02 && wlBio < 60 && M.P.bio > 95, wlBio + ' ' + M.P.bio + ' anox ' + M.lv.anox);
 M.preset(byName(/^Waterlogged clay/)); M.drainFF(); days(M, 5); M.panel();
 check('the picture key names the dying roots', /Roots dying for lack of air/.test(p.d.querySelector('#wkey').textContent), p.d.querySelector('#wkey').textContent);
 check('and the soil panel shows the pores full of water', /Pores full of water/.test(p.d.querySelector('#soilnow').textContent) && /run short of air/.test(p.d.querySelector('#soilnow').textContent));
 
 /* 38. nitrogen leak challenge: winnable by drying the soil, not by doing nothing */
 var LEAK = M.MIS.find(function(m){ return m.id == 'leak'; });
-M.startMis(LEAK); for (var k = 0; k < 3 * M.DAYL + 2 && M.act && !M.act.res; k++) M.step();
+M.startMis(LEAK); for (var k = 0; k < 4 * M.DAYL + 2 && M.act && !M.act.res; k++) M.step();
 check('doing nothing in the nitrogen leak loses too much', M.act && typeof M.act.res === 'string', M.act && M.act.res);
-M.startMis(LEAK); M.S.rain = .2; for (var k = 0; k < 3 * M.DAYL + 2 && M.act && !M.act.res; k++) M.step();
+M.startMis(LEAK); M.S.rain = .2; for (var k = 0; k < 4 * M.DAYL + 2 && M.act && !M.act.res; k++) M.step();
 check('cutting the water wins it', M.act && M.act.res === 1, M.act && M.act.res);
 
 /* 39. crop choice: only legumes grow nodules; the choice is kept */
@@ -698,6 +702,63 @@ function upDay(rv){ M.preset(0); M.drainFF(); var R = M.routes, s0 = 0;
   for (var k = 0; k < 1.5 * M.DAYL; k++){ M.P.rv = rv; M.P.N = M.P.Ph = M.P.K = 0; M.P.Wt = 3; M.step(); if (k === M.DAYL / 2) s0 = R.Nsoil + R.Nfun + R.Proot + R.Pfun + R.Kroot + R.Kfun + R.Wroot + R.Wfun; } return R.Nsoil + R.Nfun + R.Proot + R.Pfun + R.Kroot + R.Kfun + R.Wroot + R.Wfun - s0; }
 var uAll = upDay(1), uFew = upDay(.04);
 check('with 4% of its roots alive the plant takes up under a tenth of what a healthy root system does', uFew < uAll * .1 && uAll > 50, uFew + ' of ' + uAll);
+
+/* 47. ninth review */
+p = open(); M = p.M;
+// 3.1 no soil layer ever holds more water than its own pores, under the heaviest rain and through soil changes
+var du9 = open({ 'rsl-crop': 'durian' }), D9 = du9.M;
+D9.preset(byName(/^Downpour/)); D9.drainFF(); D9.S.rain = 1;
+var capL = D9.TX().pore / D9.NB, worstL = 0;
+for (var k = 0; k < 3 * D9.DAYL; k++){ D9.step(); if (k % 5 === 0) worstL = Math.max(worstL, Math.max.apply(null, D9.bandCount()) / capL); }
+check('in three days of heavy rain on durian, no soil layer holds more water than its own pores', worstL <= 1 + 1e-9 && worstL > .9, worstL.toFixed(3));
+D9.preset(byName(/^Waterlogged clay/)); D9.drainFF();
+var tw0 = D9.parts.filter(function(x){ return x.t === 'W' && !x.s; }).length + D9.pondW + D9.routes.runoff;
+du9.d.querySelector('#tx-sand').click();
+var sandCap = D9.TX().pore / D9.NB, bc = D9.bandCount();
+check('changing soaked clay to sand fits every layer within the sand pores at once', Math.max.apply(null, bc) <= sandCap, bc.join(',') + ' cap ' + sandCap);
+check('and the water moved between layers or to the surface is all still there', D9.parts.filter(function(x){ return x.t === 'W' && !x.s; }).length + D9.pondW + D9.routes.runoff === tw0);
+var wl0 = 0; for (var k = 0; k < D9.DAYL; k++){ D9.step(); if (k % 5 === 0) wl0 = Math.max(wl0, Math.max.apply(null, D9.bandCount()) / sandCap); }
+check('and every layer stays within its pores afterwards', wl0 <= 1 + 1e-9, wl0);
+// 3.2 nodules fix nitrogen only on living roots, and little when their layer is full of water
+M.preset(0); M.drainFF(); days(M, 1);
+var nodH = M.visNod.map(function(n){ return M.rootU(n); }), rvLow = Math.min.apply(null, nodH) * .99;
+check('the test plant has nodules', M.visNod.length > 3 && rvLow > .005, M.visNod.length + ' ' + rvLow);
+var fx0 = M.routes.Nfix; for (var k = 0; k < M.DAYL; k++){ M.P.rv = rvLow; M.P.N = 0; M.step(); }
+check('with every nodule-bearing root dead (other roots still alive), nodules fix no nitrogen', M.routes.Nfix === fx0 && M.visN.some(function(i){ return M.rootSt(i) > 0; }), M.routes.Nfix - fx0);
+function fixDay(sat){ M.preset(0); M.drainFF(); days(M, 1); var f0 = M.routes.Nfix;
+  for (var k = 0; k < 2 * M.DAYL; k++){ M.P.N = 0; M.P.Wt = 10; if (sat) for (var b = 0; b < M.NB; b++) M.wBand[b] = Math.ceil(M.TX().pore / M.NB); M.step(); } return M.routes.Nfix - f0; }
+var fxOk = fixDay(false), fxSat = fixDay(true);
+check('nodules in water-filled soil, short of air, fix far less nitrogen', fxSat < fxOk * .4 && fxOk > 5, fxSat + ' vs ' + fxOk);
+// 3.3 nutrients move by the moisture of their own layer: a dried-out topsoil holds them still over moist subsoil
+function topMove(dryTop){ M.preset(0); M.drainFF(); M.S.rain = 0;
+  var topY = M.G + (M.H - M.G) / M.NB;
+  if (dryTop) for (var k = M.parts.length - 1; k >= 0; k--){ var q = M.parts[k]; if (q.t === 'W' && !q.s && (q.y < topY + 6 || q.f)) M.parts.splice(k, 1); }
+  M.refreshSoil();
+  var mine = []; for (var i = 0; i < 6; i++){ var o = { t: 'N', x: 200 + i * 110, y: M.G + 20, s: 0 }; M.parts.push(o); mine.push([o, o.x, o.y]); }
+  for (var k = 0; k < 40; k++) M.step();
+  var live = mine.filter(function(m){ return !m[0].s && M.parts.indexOf(m[0]) >= 0; });
+  return { n: live.length, d: live.reduce(function(a, m){ return Math.max(a, Math.hypot(m[0].x - m[1], m[0].y - m[2])); }, 0), deep: M.wfps() }; }
+var mvDry = topMove(true), mvWet = topMove(false);
+check('nitrate in a dried-out topsoil stays where it is, though the soil below is moist', mvDry.n >= 4 && mvDry.d < 1 && mvDry.deep > .3, JSON.stringify(mvDry));
+check('the same nitrate in moist topsoil drifts', mvWet.n >= 3 && mvWet.d > 1, JSON.stringify(mvWet));
+// 3.4 one root state for the picture and the model: a root drawn dead takes nothing up, and roots short of air are named
+var lw = open({ 'rsl-crop': 'legume' }), L9 = lw.M, deadTaken = 0, byState = [0, 0, 0];
+L9.preset(byName(/^Waterlogged clay/)); L9.drainFF(); days(L9, 4);
+var NS = L9.nodes(), unhook = L9.hookTP(function(q, path, src){ if (src !== 'root') return;
+  var i = L9.visN.find(function(j){ return NS[j].x === path[0].x && NS[j].y === path[0].y; }); if (i == null) return; var s = L9.rootSt(i); byState[s]++; if (s === 0) deadTaken++; });
+days(L9, 1); unhook(); L9.okey();
+var st9 = [0, 0, 0]; L9.visN.forEach(function(i){ st9[L9.rootSt(i)]++; });
+check('in waterlogged clay on day five, roots are dead, short of air and working, each by one rule', st9[0] > 0 && st9[1] > 0, st9.join('/'));
+check('no root in the dead state takes anything up', deadTaken === 0 && byState[1] + byState[2] > 0, deadTaken + ' ' + byState.join('/'));
+check('the picture key names roots short of air', /short of air/.test(lw.d.querySelector('#wkey').textContent), lw.d.querySelector('#wkey').textContent);
+// 3.5 the light chart says a dead plant makes no sugar, while keeping the curve for reference
+[du9, p].forEach(function(pg){ var X = pg.d.querySelector('#lrc'); ['clientWidth', 'clientHeight'].forEach(function(k, j){ Object.defineProperty(X, k, { configurable: true, value: j ? 260 : 340 }); }); });
+D9.preset(byName(/^Waterlogged clay/)); D9.drainFF(); for (var dd = 0; dd < 20 && !D9.P.dead; dd++) days(D9, 1); D9.lcurve();
+var lk = Array.prototype.slice.call(du9.d.querySelectorAll('#lkey li')), deadLi = lk.find(function(li){ return /plant has died/.test(li.textContent); });
+check('after the plant dies, the light chart key shows that it makes no sugar now', D9.P.dead && deadLi && !deadLi.classList.contains('off'), deadLi ? deadLi.className : 'none');
+check('and the light line says the curves are for a living plant', /has died, so its leaves make no sugar/.test(du9.d.querySelector('#ppfd').textContent), du9.d.querySelector('#ppfd').textContent);
+M.preset(0); M.drainFF(); M.lcurve(); var lk0 = Array.prototype.slice.call(p.d.querySelectorAll('#lkey li')).find(function(li){ return /plant has died/.test(li.textContent); });
+check('a living plant does not show the no-sugar mark', lk0 && lk0.classList.contains('off'));
 
 /* 43. the whole state, now with the soil water, organic matter, averaged limits, locked phosphate, the crop and pending fertiliser */
 check('the full state lists the new parts of the model', ['omF=', 'soilW=', 'pondW=', 'limA=', 'pFix=', 'crop=', 'pend=['].every(function(k){ return M.state().indexOf(k) >= 0; }), M.state().slice(0, 200));

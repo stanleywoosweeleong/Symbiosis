@@ -15,8 +15,16 @@ var CACHE_PREFIX = "symbiosis-";        /* unique to THIS app — see activate *
 var CACHE = "symbiosis-shell";          /* fixed name; never changes between deploys */
 var INDEX = "./index.html";
 
+/* The scripts in js/ are part of the shell: index.html names each with ?v=<its content hash> (tools/stamp.js), so any
+   change to a script also changes index.html, and update() then fetches every shell file and saves them together. */
 var SHELL = [
   INDEX,
+  "./js/i18n.js",
+  "./js/engine.js",
+  "./js/scene.js",
+  "./js/controls.js",
+  "./js/microscope.js",
+  "./js/app.js",
   "./manifest.webmanifest",
   "./icons/root-symbiosis-icon.svg",
   "./icons/root-symbiosis-favicon-64.png",
@@ -310,6 +318,7 @@ self.addEventListener("activate", function(e){
    - the app's own page → the cached app, instantly; network only if nothing is
      cached, and then saved only through save(), which checks it is the app
    - other pages in this folder → network, then a saved copy, then an offline note
+   - shell files → their saved copy, whatever ?v= the page asks with (the copy is saved under its bare name)
    - other same-origin files → cache first, then network (newest 20 kept)
    - cross-origin → left alone (API calls etc. are the page's business)
    Freshness is handled by the "check" message, not here. */
@@ -348,8 +357,9 @@ self.addEventListener("fetch", function(e){
     );
     return;
   }
+  var shell = SHELL_URLS.indexOf(bare) >= 0;
   e.respondWith(
-    fromCache(req).then(function(hit){
+    (shell ? fromCache(bare) : fromCache(req)).then(function(hit){
       if (hit) return hit;
       return fetch(req).then(function(res){
         if (res && res.status === 200 && res.type === "basic" && SHELL_URLS.indexOf(bare) < 0) keep(e, req, res.clone());
