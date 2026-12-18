@@ -14,6 +14,7 @@
     9 sharing and install steps        10 broken saved data
    11 the scenario wheel: fits beside the picture at every width, language and text size; a drag turns it
       without scrolling the page; a tap steps one
+   12 leaving the app and coming back: the clock, picture, nutrient panel and fertiliser buttons still work
    On the iPhone run, "no network" means the server stops answering, because WebKit under
    Playwright refuses every page load in its own offline mode. */
 var http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
@@ -282,6 +283,30 @@ async function suite(run, BASE){
     check('9 iPhone: Install opens the Add to Home Screen steps', (await page.textContent('#insth')) === run.install && /Add to Home Screen/.test(await page.textContent('#instol')), await page.textContent('#insth'));
     await page.click('#instX');
   }
+
+  /* 12. leaving the app and coming back (as when the phone switches to WhatsApp): the page can lose its size
+     for a moment, and the clock, the picture, the nutrient panel and the fertiliser buttons must all still work after */
+  await page.evaluate(function(){ document.querySelector('#scene').scrollIntoView({ block: 'center' }); if (!S.run) document.querySelector('#play').click(); });
+  await page.waitForTimeout(600);
+  var e12 = errs.length;
+  await page.evaluate(function(){ document.querySelector('#scene').style.display = 'none'; dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(1200);
+  await page.evaluate(function(){ document.querySelector('#scene').style.display = ''; dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(1200);
+  check('12 back in the app: no page errors', errs.length === e12, errs.slice(e12).join(' | '));
+  var t12 = await page.evaluate('tick'); await page.waitForTimeout(1000);
+  check('12 back in the app: the clock still runs', (await page.evaluate('tick')) > t12, t12);
+  check('12 back in the app: the picture has its size again', await page.evaluate('cv.width > 0 && cv.height > 0'));
+  await page.click('#play');
+  var k12 = await page.evaluate("parts.filter(function(q){ return q.t == 'K' && !q.s; }).length");
+  await page.click('#fertK');
+  check('12 paused clock: a +K tap puts potassium in the soil at once', (await page.evaluate("parts.filter(function(q){ return q.t == 'K' && !q.s; }).length")) === k12 + 30, k12);
+  check('12 paused clock: the granules are seen falling, with +K', await page.evaluate("drops.length > 0 && pops.some(function(o){ return o.txt == '+K'; })"));
+  await page.waitForTimeout(1500);
+  check('12 the granules finish falling', await page.evaluate('drops.length === 0'));
+  check('12 the nutrient panel still shows its figures', await page.evaluate("[].every.call(document.querySelectorAll('#routes em'), function(e){ return /\d/.test(e.textContent); }) && document.querySelectorAll('#routes em').length === 16"));
 
   /* 2. reopen with no network */
   var ctl = await page.evaluate(function(){ return !!navigator.serviceWorker.controller; });
