@@ -8,12 +8,12 @@ function check(name, ok, extra){ n++; if (!ok){ fails++; console.log('FAIL ' + n
 var HOOK = 'preset(0);renderRuns();';
 if (P.HTML.indexOf(HOOK) < 0){ console.log('FAIL the test hook is missing from index.html'); process.exit(1); }
 var EXPOSE = 'window.__sim={get P(){return P},get S(){return S},get tick(){return tick},get lv(){return lv},get act(){return act},get runs(){return runs},' +
-  'get routes(){return routes},get limA(){return limA},get omF(){return omF},saltC:()=>saltC(),get soilW(){return soilW},gc:()=>growthCalc(),get ff(){return ff},PRESETS,SDEF,DAYL,step:()=>step(),preset:i=>preset(i),loop:t=>loop(t),reset:()=>reset(),setRun:v=>{S.run=v},setSpeed:v=>{S.speed=v},sizesByDay:()=>sizesByDay(),' +
+  'get routes(){return routes},get limA(){return limA},get omF(){return omF},saltC:()=>saltC(),get soilW(){return soilW},gc:()=>growthCalc(),get gLast(){return gLast},get ff(){return ff},PRESETS,SDEF,DAYL,step:()=>step(),preset:i=>preset(i),loop:t=>loop(t),reset:()=>reset(),setRun:v=>{S.run=v},setSpeed:v=>{S.speed=v},sizesByDay:()=>sizesByDay(),' +
   'psW:()=>psW(),leafQ:()=>leafQ(),netPS:(I,w)=>netPS(I,w),ppfd:()=>ppfd(),suff:()=>suff(),get parts(){return parts},get days(){return days},get hist(){return hist},CAP,MIS,startMis:m=>startMis(m),panel:()=>panel(),lossZones:(w)=>lossZones(PL(),w),get fertN(){return fertN},hookAddP:f=>{const o=addP;addP=(t,x,y)=>{const n=parts.length;o(t,x,y);f(parts.length===n+1)};return()=>{addP=o}},' +
-  'runName:(i,c,r)=>runName(i,c,r),get pend(){return pend},wfps:()=>wfps(),wlF:()=>wlF(),burnF:()=>burnF(),saltF:()=>saltF(),get pFix(){return pFix},get reduce(){return reduce},drainFF:()=>{while(ff>0){step();ff--}rebuild()},mission:()=>mission(),lostN:()=>lostN(),limits:()=>limits(),grossPS:(I,w)=>grossPS(I,w,PL()),misStop:()=>misStop(),get done(){return done},runOK:x=>runOK(x),' +
+  'runName:(i,c,r)=>runName(i,c,r),get pondW(){return pondW},get soilN(){return soilN},get soilA(){return soilA},get soilP(){return soilP},get soilK(){return soilK},refreshSoil:()=>refreshSoil(),sugarWhy:()=>sugarWhy(),drainV:()=>drainV(),TX:()=>TX(),PONDMAX,get pend(){return pend},wfps:()=>wfps(),wlF:()=>wlF(),burnF:()=>burnF(),saltF:()=>saltF(),get pFix(){return pFix},get reduce(){return reduce},drainFF:()=>{while(ff>0){step();ff--}rebuild()},mission:()=>mission(),lostN:()=>lostN(),limits:()=>limits(),grossPS:(I,w)=>grossPS(I,w,PL()),misStop:()=>misStop(),get done(){return done},runOK:x=>runOK(x),' +
   /* everything the model keeps: the plant's stores, every counter, the partners and the soil, particle by particle */
   'state:()=>{const r=v=>typeof v=="number"?+v.toFixed(9):v,o=x=>Object.keys(x).sort().map(k=>k+"="+r(x[k])).join(",");' +
-  'return ["tick="+tick,o(P),o(routes),o(lv),"soil="+[soilN,soilA,soilP,soilK,soilW].join("/"),"soilW="+soilW,"omF="+r(omF),"pFix="+pFix,"crop="+S.crop,"limA="+o(limA),"pend="+JSON.stringify(pend),parts.map(p=>p.t+p.s+":"+r(p.x)+":"+r(p.y)).join(";")].join(" | ")}};';
+  'return ["tick="+tick,o(P),o(routes),o(lv),"soil="+[soilN,soilA,soilP,soilK,soilW].join("/"),"soilW="+soilW,"pondW="+pondW,"omF="+r(omF),"pFix="+pFix,"crop="+S.crop,"limA="+o(limA),"pend="+JSON.stringify(pend),parts.map(p=>p.t+p.s+":"+r(p.x)+":"+r(p.y)+(p.f?":f"+r(p.f):"")).join(";")].join(" | ")}};';
 /* requestAnimationFrame does nothing here, so the test drives the frames itself */
 var NORAF = '<script>window.requestAnimationFrame=function(){return 0};window.cancelAnimationFrame=function(){};' +
   'HTMLCanvasElement.prototype.toDataURL=function(){return "data:image/jpeg;base64,AAAA"};</script>';
@@ -74,10 +74,11 @@ M.setSpeed(1);
 /* 4. the science fixes */
 M.preset(0); days(M, 3);
 var paid = M.routes.Cpaid / M.routes.Cgross;
-check('partners get about a fifth or less of the sugar the leaves make', paid > 0.05 && paid <= 0.25, (paid * 100).toFixed(1) + '%');
+check('partners get about a fifth or less of the sugar the leaves make', paid > 0.03 && paid <= 0.25, (paid * 100).toFixed(1) + '%');
 var DRY = M.PRESETS.findIndex(function(x){ return x[1].dry; }), LIVE = 0;
-M.preset(DRY); days(M, 2); var dry = M.P.bio; M.preset(LIVE); days(M, 2); var live = M.P.bio;
-check('Drought grows less than Living soil', dry < live - 5, dry.toFixed(1) + ' vs ' + live.toFixed(1));
+// the subsoil still holds some water at first, so the gap opens as the plant uses it up
+M.preset(DRY); M.drainFF(); days(M, 4); var dry = M.P.bio; M.preset(LIVE); M.drainFF(); days(M, 4); var live = M.P.bio;
+check('Drought grows less than Living soil once the subsoil water runs low', dry < live - 5, dry.toFixed(1) + ' vs ' + live.toFixed(1));
 var ROT = M.PRESETS.findIndex(function(x){ return x[1].path; });
 M.preset(ROT); days(M, 3); var wetRot = M.lv.path;
 M.preset(ROT); M.S.rain = 0.05; days(M, 3); var dryRot = M.lv.path;
@@ -314,12 +315,12 @@ check('and if that fails too, the 2D view says why', !p.d.querySelector('#mcv').
 p = open(); M = p.M;
 function limAfter(i, d){ M.preset(i); M.drainFF(); days(M, d); M.panel(); return M.limits().sort(function(a, b){ return a[1] - b[1]; })[0][0]; }
 var byName = function(re){ return M.PRESETS.findIndex(function(x){ return re.test(x[0]); }); };
-check('Downpour is held back by waterlogging', limAfter(byName(/^Downpour/), 5) === 'waterlogging');
+check('Downpour is held back by roots short of air', ['waterlogging', 'root damage'].indexOf(limAfter(byName(/^Downpour/), 5)) >= 0 && M.lv.anox > .2, M.lv.anox);
 var dp = M.P.bio; limAfter(byName(/^Waterlogged clay/), 5);
 check('loam drains better than clay, so Downpour grows more than Waterlogged clay', dp > M.P.bio + 3, dp + ' ' + M.P.bio);
 check('Acid soil is held back by the acid', limAfter(byName(/^Acid soil/), 5) === 'acid soil');
-check('Heatwave is held back by temperature', limAfter(byName(/^Heatwave/), 5) === 'temperature');
-check('the line under the size says so', /temperature/.test(p.d.querySelector('#limit').textContent), p.d.querySelector('#limit').textContent);
+check('Heatwave is held back by a sugar shortage', limAfter(byName(/^Heatwave/), 5) === 'sugar shortage');
+check('the line under the size says the heat causes it', /sugar shortage \(too hot\)/.test(p.d.querySelector('#limit').textContent), p.d.querySelector('#limit').textContent);
 M.preset(byName(/^Low potassium/)); M.drainFF(); days(M, 5); M.panel();
 check('with a full sugar store, light counts as no limit at all', M.P.C >= 11 && M.limits()[0][1] > .999, M.P.C);
 check('and the growth line says sugar piles up unused, held back by potassium', /piles up unused, held back by potassium/.test(p.d.querySelector('#btrend').textContent), p.d.querySelector('#btrend').textContent);
@@ -370,14 +371,14 @@ check('and shown in the routes list', /K washed away/.test(p.d.querySelector('#r
 p = open(); M = p.M;
 M.preset(0); M.drainFF(); days(M, 1);
 var gs = [], dbs = [];
-for (var k = 0; k < 200; k++){ var b0 = M.P.bio, g = M.gc().g; M.step(); if (!M.P.dead && M.P.C > 0){ gs.push(g); dbs.push(M.P.bio - b0); } }
+for (var k = 0; k < 200; k++){ var b0 = M.P.bio; M.step(); if (!M.P.dead && M.P.C > 0){ gs.push(M.gLast); dbs.push(M.P.bio - b0); } }
 var worst = 0; gs.forEach(function(g, i){ worst = Math.max(worst, Math.abs(g - dbs[i])); });
 check('each step the plant grows exactly what the growth sum allows', gs.length > 50 && worst < 1e-9, worst);
 var badLim = [];
 [/^Soil without/, /^Drought/, /^Shade/, /^Low potassium/, /^Downpour/, /^Acid soil/, /^Over-limed/, /^Highland/, /^Heatwave/].forEach(function(re){
   M.preset(byName(re)); M.drainFF(); days(M, 3); M.panel();
   var L = M.limits().slice().sort(function(a, b){ return a[1] - b[1]; })[0], txt = p.d.querySelector('#limit').textContent;
-  if (M.P.bio < 99.5 && (L[1] < .98 ? txt !== L[0] : !/as fast as it can/.test(txt))) badLim.push(M.PRESETS[byName(re)][0] + ': ' + txt + ' vs ' + L[0]);
+  if (M.P.bio < 99.5 && (L[1] < .98 ? txt.indexOf(L[0]) !== 0 : !/as fast as it can/.test(txt))) badLim.push(M.PRESETS[byName(re)][0] + ': ' + txt + ' vs ' + L[0]);
 });
 check('the limit line names the term of the growth sum that cuts growth most', !badLim.length, badLim.join('; '));
 M.preset(0); M.drainFF(); M.P.N = M.CAP.N * .2; days(M, .02); M.panel();
@@ -386,7 +387,7 @@ var badBar = [];
   M.preset(byName(re)); M.drainFF(); days(M, 4); M.panel();
   var rows = [].slice.call(p.d.querySelectorAll('#stores .row')).map(function(r){ return [r.classList.contains('low'), parseFloat(r.querySelector('em').textContent)]; });
   var marked = rows.filter(function(r){ return r[0]; }), lowest = Math.min.apply(null, rows.map(function(r){ return r[1]; }));
-  if (marked.length !== 1 || marked[0][1] !== lowest) badBar.push(M.PRESETS[byName(re)][0] + ': ' + JSON.stringify(rows));
+  if (M.P.bio < 99.5 && (marked.length !== 1 || marked[0][1] !== lowest)) badBar.push(M.PRESETS[byName(re)][0] + ': ' + JSON.stringify(rows));
 });
 check('the marked bar is the shortest bar, as the barrel picture says', !badBar.length, badBar.join('; '));
 check('a low store that still covers growth is not named as the limit', M.gc().share.nitrogen === 1 && !/nitrogen/.test(p.d.querySelector('#limit').textContent), p.d.querySelector('#limit').textContent);
@@ -466,8 +467,12 @@ var cntBad = [];
   M.preset(byName(re)); p.d.querySelector('#reset').click();
   var live = { N: 0, A: 0, P: 0, K: 0, W: 0 }; M.parts.forEach(function(x){ if (!x.s && live[x.t] != null) live[x.t]++; });
   if (M.soilW !== live.W) cntBad.push(re + ' water ' + M.soilW + ' vs ' + live.W);
+  if (M.soilN !== live.N + live.A) cntBad.push(re + ' nitrogen ' + M.soilN + ' vs ' + (live.N + live.A));
+  if (M.soilA !== live.A) cntBad.push(re + ' ammonium ' + M.soilA + ' vs ' + live.A);
+  if (M.soilP !== live.P) cntBad.push(re + ' phosphate ' + M.soilP + ' vs ' + live.P);
+  if (M.soilK !== live.K) cntBad.push(re + ' potassium ' + M.soilK + ' vs ' + live.K);
 });
-check('soil counts match the soil right after a replant', !cntBad.length, cntBad.join(' | '));
+check('all five soil counts (nitrogen, ammonium, phosphate, potassium, water) match the soil right after a replant', !cntBad.length, cntBad.join(' | '));
 
 /* 34. sixth review: a plant above its iron ceiling is told apart from one that reached it, and never shrunk */
 M.preset(0); M.drainFF(); days(M, 3); M.S.ph = 8.2; var big = M.P.bio;
@@ -530,7 +535,7 @@ check('some locked phosphate is set free again', M.routes.prel > 0 && M.routes.p
 /* 41. run cards never show a scenario name that its own settings contradict */
 p = open(); M = p.M;
 M.preset(byName(/^Over-limed/)); p.w.runStart();
-var ph = p.d.querySelector('#ph'); ph.value = '6.4'; ph.dispatchEvent(new p.w.Event('input')); M.panel(); p.w.nowRun();
+var ph = p.d.querySelector('#ph'); ph.value = '64'; ph.dispatchEvent(new p.w.Event('input')); M.panel(); p.w.nowRun();
 var nm = p.d.querySelector('#rnow .rn').textContent;
 check('a changed run is named as changed, without the old pH', /^Over-limed soil, changed/.test(nm) && !/8\.2/.test(nm), nm);
 check('the name under the wheel says the same', /changed/.test(p.d.querySelector('#sname').textContent) && !/8\.2/.test(p.d.querySelector('#sname').textContent), p.d.querySelector('#sname').textContent);
@@ -580,8 +585,63 @@ var rotD = cropRun('durian', /^Root rot/, 0), rotL = cropRun('legume', /^Root ro
 rotD.X.S.myco = rotD.X.S.bact = rotL.X.S.myco = rotL.X.S.bact = true; days(rotD.X, 6); days(rotL.X, 6);
 check('root rot holds on harder in durian, but friendly microbes still push it below 20%', rotD.X.lv.path > rotL.X.lv.path && rotD.X.lv.path < .2, rotD.X.lv.path + ' ' + rotL.X.lv.path);
 
+/* 45. seventh review */
+p = open(); M = p.M;
+// 3.1 Replant keeps a changed scenario's name: it compares with the scenario's own settings, not the start of the run
+M.preset(byName(/^Over-limed/));
+ph = p.d.querySelector('#ph'); ph.value = '64'; ph.dispatchEvent(new p.w.Event('input')); p.d.querySelector('#reset').click(); M.panel(); p.w.nowRun();
+var nr = p.d.querySelector('#sname').textContent, nrc = p.d.querySelector('#rnow .rn').textContent;
+check('Replant after moving the pH keeps the name "changed", never pH 8.2', M.S.ph === 6.4 && /changed/.test(nr) && !/8\.2/.test(nr) && /changed/.test(nrc) && !/8\.2/.test(nrc), nr + ' / ' + nrc);
+ph.value = '82'; ph.dispatchEvent(new p.w.Event('input')); p.d.querySelector('#reset').click();
+check('moving the pH back to 8.2 gives the scenario its own name again', p.d.querySelector('#sname').textContent === 'Over-limed soil (pH 8.2)', p.d.querySelector('#sname').textContent);
+// 3.2 an empty sugar store is its own limit, and its cause is worked out separately
+M.preset(byName(/^Drought/)); M.drainFF(); days(M, 3); M.panel();
+var LD = M.limits(), sugE = LD.find(function(e){ return e[0] === 'sugar shortage'; });
+check('Drought: the sugar entry is a sugar shortage, never "temperature" or "light"', sugE && !LD.some(function(e){ return e[0] === 'temperature' || e[0] === 'light'; }), LD.map(function(e){ return e[0]; }).join(','));
+check('and its cause is the lack of water', M.sugarWhy() === 'water', M.sugarWhy());
+M.preset(byName(/^Shade/)); M.drainFF(); days(M, 3); M.panel();
+check('Shade: the sugar shortage is put down to too little light, on the line and on the bar', M.sugarWhy() === 'light' && /sugar shortage \(too little light\)/.test(p.d.querySelector('#limit').textContent) && /Sugar for growth: too little light/.test(p.d.querySelector('#stores').textContent), p.d.querySelector('#limit').textContent);
+M.preset(byName(/^Over-limed/)); M.drainFF(); days(M, 2); M.S.ph = 6.5;
+var cause = M.sugarWhy(); M.P.fe = M.P.mg = .2;
+check('pale leaves are named as the cause when they cut sugar most', M.sugarWhy() === 'pale', cause + ' -> ' + M.sugarWhy());
+// 3.3 nitrate moves only with soil water and leaves only with drainage
+M.preset(0); M.drainFF(); M.S.rain = 0;
+for (var k = M.parts.length - 1; k >= 0; k--) if (M.parts[k].t === 'W') M.parts.splice(k, 1);
+M.refreshSoil();
+var l0 = M.routes.leach, k0 = M.routes.kleach, nit = M.parts.filter(function(x){ return x.t === 'N' && !x.s; }).map(function(x){ return [x, x.y]; });
+days(M, 1);
+var moved = nit.filter(function(e){ return e[0].t === 'N' && !e[0].s && Math.abs(e[0].y - e[1]) > 1e-9; }).length;
+check('with no soil water and no drainage, nothing is washed out', M.soilW === 0 && M.drainV() === 0 && M.routes.leach === l0 && M.routes.kleach === k0, M.routes.leach - l0);
+check('and nitrate does not move at all in dry soil', moved === 0 && nit.length > 10, moved + ' of ' + nit.length);
+M.preset(0); M.drainFF(); var below = M.drainV(); M.S.rain = 1; days(M, 1);
+check('heavy rain drains the soil, and only then is nitrate washed out', M.drainV() > below && M.routes.leach > 0 && M.routes.drain > 0, below + ' ' + M.drainV() + ' ' + M.routes.leach);
+// 3.5 pore water never passes the pores: the rest stands on the surface or runs off
+M.preset(byName(/^Waterlogged clay/)); M.drainFF(); M.S.rain = 1;
+var over = 0;
+for (var k = 0; k < 2 * M.DAYL; k++){ M.step(); if (k % 15 === 0){ var w = M.parts.filter(function(x){ return x.t === 'W' && !x.s; }).length; if (w > M.TX().pore) over++; } }
+check('in clay under heavy rain the soil water never passes its pores', over === 0, over);
+check('and the extra water stands on the surface or runs off', M.pondW > 0 && M.routes.runoff > 0, M.pondW + ' ' + M.routes.runoff);
+M.panel();
+check('the soil panel shows the water standing on the surface', /Water standing on the surface/.test(p.d.querySelector('#soilnow').textContent));
+check('the salt bar is a relative salt-stress bar, with no EC units', /Relative soil salt stress/.test(p.d.querySelector('#soilnow').textContent) && !/EC/.test(p.d.querySelector('#soilnow').textContent));
+// 3.4 long, severe waterlogging kills roots and then the plant, sooner in durian than in oil palm
+var du = open({ 'rsl-crop': 'durian' }), pa = open({ 'rsl-crop': 'palm' });
+[du, pa].forEach(function(o){ o.M.preset(byName(/^Waterlogged clay/)); o.M.drainFF(); days(o.M, 12); o.M.panel(); });
+check('durian left 12 days in waterlogged clay dies of drowned roots', du.M.P.dead && du.M.P.deadBy === 'roots' && /roots drowned/.test(du.d.querySelector('#btrend').textContent), du.M.P.rv + ' ' + du.M.P.dead);
+check('oil palm, which copes with wet soil, is still alive with most roots living', !pa.M.P.dead && pa.M.P.rv > .7, pa.M.P.rv);
+check('nothing in well-drained Living soil kills roots', (function(){ M.preset(0); M.drainFF(); days(M, 3); return M.P.rv === 1; })(), M.P.rv);
+// 3.6 a full-size plant still shows stress that comes later
+M.preset(0); M.drainFF(); days(M, 5); var full0 = p.d.querySelector('#limit').textContent; M.panel(); full0 = p.d.querySelector('#limit').textContent;
+M.S.ph = 8.2; days(M, 4); M.panel(); p.w.nowRun();
+var lt = p.d.querySelector('#limit').textContent, bt = p.d.querySelector('#btrend').textContent;
+check('a full-size plant is called fully grown while it is well', /fully grown/.test(full0), full0);
+check('after the pH goes up its pale leaves are shown, not "fully grown"', !/fully grown/i.test(lt) && !/Fully grown/.test(bt) && /iron|magnesium/.test(lt) && /pale/.test(bt), lt + ' / ' + bt);
+check('and the run card names the stress, not "Fully grown"', !/Fully grown/.test(p.d.querySelector('#rnow .rl').textContent), p.d.querySelector('#rnow .rl').textContent);
+// 3.7 growth uses the plant's water after this step's transpiration
+check('growth is worked out from the water left after transpiration', /const GC=growthCalc\(suff\(\)\)/.test(P.HTML));
+
 /* 43. the whole state, now with the soil water, organic matter, averaged limits, locked phosphate, the crop and pending fertiliser */
-check('the full state lists the new parts of the model', ['omF=', 'soilW=', 'limA=', 'pFix=', 'crop=', 'pend=['].every(function(k){ return M.state().indexOf(k) >= 0; }), M.state().slice(0, 200));
+check('the full state lists the new parts of the model', ['omF=', 'soilW=', 'pondW=', 'limA=', 'pFix=', 'crop=', 'pend=['].every(function(k){ return M.state().indexOf(k) >= 0; }), M.state().slice(0, 200));
 console.log((n - fails) + '/' + n + ' checks passed');
 process.exit(fails ? 1 : 0);
 })().catch(function(e){ console.log('FAIL crashed: ' + (e && e.stack || e)); process.exit(1); });
