@@ -1,0 +1,90 @@
+/* Memory check for the Root symbiosis lab, in headless Chromium (the only engine that reports its heap).
+   Each round does what a long session does: runs the simulation at top speed for many days, picks every
+   scenario and every crop, presses Replant, opens every microscope scene in 2D and in 3D, and leaves the
+   app and comes back. After each round the memory is cleaned up (garbage collection) and measured.
+   A leak shows as memory, event listeners, page elements or 3D objects that keep rising round after round;
+   normal use settles after the first rounds. Run: node tests/memory.js */
+var http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+var pw = require('playwright');
+var ROOT = path.join(__dirname, '..');
+var ROUNDS = 8, fails = 0, n = 0;
+function check(name, ok, extra){ n++; if (!ok){ fails++; console.log('FAIL memory ' + name + (extra ? ' :: ' + extra : '')); } else console.log('ok   memory ' + name + (extra ? ' (' + extra + ')' : '')); }
+var TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+var server = http.createServer(function(req, res){
+  var p = decodeURIComponent(req.url.split('?')[0]);
+  if (p.indexOf('/Symbiosis/') !== 0){ res.writeHead(404); return res.end(); }
+  var f = path.join(ROOT, p.slice('/Symbiosis/'.length) || 'index.html');
+  if (f.indexOf(ROOT) !== 0 || !fs.existsSync(f) || !fs.statSync(f).isFile()){ res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  fs.createReadStream(f).pipe(res);
+});
+var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, drops: drops.length, pend: pend.length, hist: hist.length, days: days.length, runs: runs.length, mp: mp.length,"
+  + " canvases: document.querySelectorAll('canvas').length, stored: (localStorage.getItem('" + "rsl-runs" + "') || '').length };"
+  + " if (typeof T3 !== 'undefined' && T3){ var i = T3.R.info; r.geo = i.memory.geometries; r.tex = i.memory.textures; r.prog = i.programs ? i.programs.length : 0; r.p3 = T3.parts.length; var k = 0; T3.sc3.traverse(function(){ k++; }); r.obj3 = k; }"
+  + " return r; })()";
+(async function(){
+  await new Promise(function(r){ server.listen(0, '127.0.0.1', r); });
+  var BASE = 'http://127.0.0.1:' + server.address().port + '/Symbiosis/';
+  var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'symbiosis-mem-'));
+  var ctx = await pw.chromium.launchPersistentContext(dir, (function(){ var d = Object.assign({}, pw.devices['Pixel 7'] || pw.devices['Pixel 5']); delete d.defaultBrowserType; return d; })());
+  var page = ctx.pages()[0] || await ctx.newPage();
+  var errs = []; page.on('pageerror', function(e){ errs.push(e.message); });
+  var cdp = await ctx.newCDPSession(page);
+  await cdp.send('Performance.enable');
+  await page.goto(BASE); await page.waitForTimeout(800);
+  if (await page.isVisible('#langpick [data-lang="zh"]')) await page.click('#langpick [data-lang="zh"]');
+  await page.waitForTimeout(500);
+  var MS = await page.evaluate('Object.keys(MTX)'), CR = await page.evaluate('CROPS'), NP = await page.evaluate('PRESETS.length');
+  console.log('microscope scenes ' + MS.join(',') + '; crops ' + CR.join(',') + '; scenarios ' + NP);
+
+  async function sample(){
+    for (var g = 0; g < 3; g++){ await cdp.send('HeapProfiler.collectGarbage'); await page.waitForTimeout(150); }
+    var h = await cdp.send('Runtime.getHeapUsage'), m = (await cdp.send('Performance.getMetrics')).metrics, M = {};
+    m.forEach(function(x){ M[x.name] = x.value; });
+    return Object.assign({ heapMB: +(h.usedSize / 1048576).toFixed(2), listeners: M.JSEventListeners, nodes: M.Nodes }, await page.evaluate(COUNTS));
+  }
+  async function frames(ms){ await page.waitForTimeout(ms); }
+  async function round(){
+    /* 1. a long run at top speed: about 15 simulated days, drawn as it goes */
+    await page.evaluate(function(){ document.querySelector('#scene').scrollIntoView({ block: 'center' }); S.speed = 6; if (!S.run) document.querySelector('#play').click(); });
+    for (var k = 0; k < 6; k++){ await page.evaluate('for (var i = 0; i < 300; i++) step()'); await frames(250); }
+    await page.click('#fertN'); await page.click('#fertP'); await page.click('#fertK'); await frames(400);
+    /* 2. every scenario, with its fast-forward, and a moment of drawing */
+    for (var i = 0; i < NP; i++){ await page.evaluate(function(i){ preset(i); while (ff > 0){ step(); ff--; } }, i); await frames(80); }
+    /* 3. every crop, then Replant a few times */
+    for (var c = 0; c < CR.length; c++){ await page.click('#cr-' + CR[c]); await frames(80); }
+    for (var r = 0; r < 3; r++){ await page.click('#reset'); await frames(80); }
+    /* 4. every microscope scene, in 2D and then in 3D */
+    await page.evaluate(function(){ document.querySelector('#micro').scrollIntoView({ block: 'center' }); });
+    for (var s = 0; s < MS.length; s++){ await page.evaluate(function(k){ openMicro(k); }, MS[s]); await frames(300); }
+    await page.click('#m3d');
+    await page.waitForFunction(function(){ return window.THREE && typeof T3 !== 'undefined' && T3 && T3.g; }, null, { timeout: 20000 });
+    for (s = 0; s < MS.length; s++){ await page.evaluate(function(k){ openMicro(k); }, MS[s]); await frames(400); }
+    await page.click('#m3d'); await frames(200);
+    /* 5. leave the app and come back three times, as when switching to WhatsApp */
+    for (var w = 0; w < 3; w++){
+      await page.evaluate(function(){ document.querySelector('#scene').style.display = 'none'; dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); document.dispatchEvent(new Event('visibilitychange')); });
+      await frames(300);
+      await page.evaluate(function(){ document.querySelector('#scene').style.display = ''; dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); document.dispatchEvent(new Event('visibilitychange')); });
+      await frames(300);
+    }
+  }
+
+  var S0 = await sample(), rows = [S0];
+  console.log('start  ' + JSON.stringify(S0));
+  for (var q = 1; q <= ROUNDS; q++){ await round(); var x = await sample(); rows.push(x); console.log('round ' + q + ' ' + JSON.stringify(x)); }
+
+  /* judge from round 2 on, after the one-time costs (3D library, its shaders, first pictures) */
+  var a = rows[2], b = rows[ROUNDS], per = (b.heapMB - a.heapMB) / (ROUNDS - 2);
+  check('heap levels off: ' + a.heapMB + ' MB after round 2, ' + b.heapMB + ' MB after round ' + ROUNDS, per < 0.25 && b.heapMB < a.heapMB * 1.15, per.toFixed(3) + ' MB per round');
+  check('event listeners stay the same', b.listeners <= a.listeners + 2, a.listeners + ' -> ' + b.listeners);
+  check('page elements stay the same', b.nodes <= a.nodes * 1.02 + 20, a.nodes + ' -> ' + b.nodes);
+  check('canvases stay the same', b.canvases === a.canvases, a.canvases + ' -> ' + b.canvases);
+  check('3D shapes and pictures in the graphics card stay the same', b.geo <= a.geo + 5 && b.tex <= a.tex + 2, 'shapes ' + a.geo + ' -> ' + b.geo + ', pictures ' + a.tex + ' -> ' + b.tex);
+  check('3D scene objects stay the same', b.obj3 <= a.obj3 * 1.1 + 10, a.obj3 + ' -> ' + b.obj3);
+  check('simulation lists stay bounded', b.hist <= 240 && b.days <= 60 && b.runs <= 3 && b.parts < 3000 && b.pops <= 120, JSON.stringify({ hist: b.hist, days: b.days, runs: b.runs, parts: b.parts, pops: b.pops }));
+  check('no page errors', !errs.length, errs.join(' | '));
+  await ctx.close(); server.close();
+  console.log((n - fails) + '/' + n + ' memory checks passed');
+  process.exit(fails ? 1 : 0);
+})().catch(function(e){ console.error(e); try { server.close(); } catch (x) {} process.exit(1); });

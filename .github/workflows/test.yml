@@ -44,3 +44,6 @@ jobs:
       - name: Install headless Chromium and WebKit
         run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
+      - name: Memory check (Chromium; heap, listeners and 3D objects must level off)
+        if: always()
+        run: npm run test:memory
