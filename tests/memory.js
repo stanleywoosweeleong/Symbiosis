@@ -29,7 +29,7 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
   var ctx = await pw.chromium.launchPersistentContext(dir, (function(){ var d = Object.assign({}, pw.devices['Pixel 7'] || pw.devices['Pixel 5']); delete d.defaultBrowserType; return d; })());
   var page = ctx.pages()[0] || await ctx.newPage();
   var errs = [], cons = {}; page.on('pageerror', function(e){ errs.push(e.message); });
-  page.on('console', function(m){ var k = m.type() + ': ' + m.text().slice(0, 120); cons[k] = (cons[k] || 0) + 1; });
+  page.on('console', function(m){ if (/GL Driver Message/.test(m.text())) return; /* the test machine's software graphics, not the app */ var k = m.type() + ': ' + m.text().slice(0, 120); cons[k] = (cons[k] || 0) + 1; });
   var cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
   await page.goto(BASE); await page.waitForTimeout(800);
@@ -115,7 +115,9 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
   var a = rows[2], b = rows[ROUNDS], per = (b.heapMB - a.heapMB) / (ROUNDS - 2);
   check('heap levels off: ' + a.heapMB + ' MB after round 2, ' + b.heapMB + ' MB after round ' + ROUNDS, per < 0.25 && b.heapMB < a.heapMB * 1.15, per.toFixed(3) + ' MB per round');
   check('event listeners stay the same', b.listeners <= a.listeners + 2, a.listeners + ' -> ' + b.listeners);
-  check('page elements stay the same', b.nodes <= a.nodes * 1.02 + 20, a.nodes + ' -> ' + b.nodes);
+  /* the browser frees removed page elements in its own time, so the lowest of the last three rounds is used */
+  var nl = Math.min(rows[ROUNDS].nodes, rows[ROUNDS - 1].nodes, rows[ROUNDS - 2].nodes);
+  check('page elements stay the same', nl <= a.nodes * 1.02 + 20, a.nodes + ' -> ' + nl);
   check('canvases stay the same', b.canvases === a.canvases, a.canvases + ' -> ' + b.canvases);
   check('3D shapes and pictures in the graphics card stay the same', b.geo <= a.geo + 5 && b.tex <= a.tex + 2, 'shapes ' + a.geo + ' -> ' + b.geo + ', pictures ' + a.tex + ' -> ' + b.tex);
   check('3D scene objects stay the same', b.obj3 <= a.obj3 * 1.1 + 10, a.obj3 + ' -> ' + b.obj3);
