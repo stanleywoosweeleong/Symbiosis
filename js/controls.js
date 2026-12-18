@@ -125,7 +125,35 @@ const WH={el:$('#swheel'),drum:$('#swdrum'),pos:0,to:null,raf:0,drag:null,shown:
 WH.drum.innerHTML=SORD.map((_,k)=>`<span>${k+1}</span>`).join('');WH.el.setAttribute('aria-valuemax',SORD.length);
 const whNums=[...WH.drum.children],whK=p=>Math.max(0,Math.min(WMAX,Math.round(p)));
 function whR(){return Math.max(18,WH.drum.clientHeight/2-4)} // drum radius in px
+/* the wheel's steel: a machined camera dial seen edge-on. Lathe lines run round the drum, so they stay put while it
+   turns; the knurled teeth down both edges sit on the same drum as the numbers and move with them (at the middle line
+   they keep pace with the finger). Lighting comes from just above, so the top and bottom of the drum fall into shade. */
+const WK={c:$('#swknurl'),w:0,h:0,dpr:0,lathe:null};
+function whLathe(w,h,d){const o=document.createElement('canvas');o.width=w*d;o.height=h*d;const g=o.getContext('2d');if(!g)return null;
+ g.scale(d,d);let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ for(let x=0;x<w;x+=.5){const v=rnd();g.fillStyle=v<.5?`rgba(255,255,255,${(.05+.12*v).toFixed(3)})`:`rgba(40,44,48,${(.03+.07*(v-.5)).toFixed(3)})`;g.fillRect(x,0,.5,h)}
+ return o}
+function whMetal(){
+ const c=WK.c;if(!c)return;const w=c.clientWidth,h=c.clientHeight,d=Math.min(3,devicePixelRatio||1);if(!w||!h)return;
+ if(w!==WK.w||h!==WK.h||d!==WK.dpr){WK.w=w;WK.h=h;WK.dpr=d;c.width=Math.round(w*d);c.height=Math.round(h*d);WK.lathe=whLathe(w,h,d)}
+ const g=c.getContext('2d');if(!g)return;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ const Rw=h/2,ph=WH.pos*WA*whR()/Rw; // the drum's turn, so its surface moves with the numbers at the middle line
+ const sh=g.createLinearGradient(0,0,0,h); // a steel cylinder lit from just above the middle
+ [[0,'#5e656c'],[.12,'#9aa1a8'],[.34,'#e7eaed'],[.44,'#f6f7f8'],[.56,'#eceff1'],[.78,'#b4bac0'],[.92,'#7e858c'],[1,'#525960']].forEach(([o,k])=>sh.addColorStop(o,k));
+ g.fillStyle=sh;g.fillRect(0,0,w,h);if(WK.lathe)g.drawImage(WK.lathe,0,0,w,h);
+ const cw=Math.max(6,Math.round(w*.16)),st=WA/5; // collar width; five teeth to each number
+ for(let j=Math.floor((ph-Math.PI/2)/st)-1;j<=Math.ceil((ph+Math.PI/2)/st)+1;j++){
+  const a=j*st-ph,a0=Math.max(-Math.PI/2,a-st/2),a1=Math.min(Math.PI/2,a+st/2);if(a1<=a0)continue;
+  const y0=Rw+Rw*Math.sin(a0),y1=Rw+Rw*Math.sin(a1),ym=Rw+Rw*Math.sin(Math.max(a0,Math.min(a1,a))),lit=Math.max(0,Math.cos(a-.12));
+  const hi=Math.round(70+185*Math.pow(lit,1.4)),lo=Math.round(24+70*lit);
+  [[0,cw],[w-cw,cw]].forEach(([x,ww])=>{
+   g.fillStyle=`rgb(${hi},${hi+3},${hi+6})`;g.fillRect(x,y0,ww,ym-y0+.3); // the tooth's lit face
+   g.fillStyle=`rgb(${lo},${lo+3},${lo+6})`;g.fillRect(x,ym,ww,y1-ym+.3)})} // the groove in its shadow
+ g.fillStyle='rgba(20,22,25,.55)';g.fillRect(cw,0,1,h);g.fillRect(w-cw-1,0,1,h); // the machined step between teeth and face
+ g.fillStyle='rgba(255,255,255,.5)';g.fillRect(cw+1,0,1,h);g.fillRect(w-cw-2,0,1,h);
+}
 function whDraw(){
+ whMetal();
  const h=WH.drum.clientHeight,R=whR(),k=whK(WH.pos);
  whNums.forEach((s,j)=>{const a=(j-WH.pos)*WA;if(Math.abs(a)>1.4){s.style.visibility='hidden';return}
   const c=Math.cos(a);s.style.visibility='';s.classList.toggle('on',j==k);
