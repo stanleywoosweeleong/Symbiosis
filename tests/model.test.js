@@ -9,8 +9,8 @@ var HOOK = 'preset(0);renderRuns();';
 if (P.HTML.indexOf(HOOK) < 0){ console.log('FAIL the test hook is missing from index.html'); process.exit(1); }
 var EXPOSE = 'window.__sim={get P(){return P},get S(){return S},get tick(){return tick},get lv(){return lv},get act(){return act},get runs(){return runs},' +
   'get routes(){return routes},get ff(){return ff},PRESETS,SDEF,DAYL,step:()=>step(),preset:i=>preset(i),loop:t=>loop(t),reset:()=>reset(),setRun:v=>{S.run=v},setSpeed:v=>{S.speed=v},sizesByDay:()=>sizesByDay(),' +
-  'psW:()=>psW(),leafQ:()=>leafQ(),netPS:(I,w)=>netPS(I,w),ppfd:()=>ppfd(),suff:()=>suff(),get parts(){return parts},get days(){return days},get hist(){return hist},CAP,MIS,startMis:m=>startMis(m),panel:()=>panel(),' +
-  'get pend(){return pend},get reduce(){return reduce},drainFF:()=>{while(ff>0){step();ff--}rebuild()},mission:()=>mission(),lostN:()=>lostN(),' +
+  'psW:()=>psW(),leafQ:()=>leafQ(),netPS:(I,w)=>netPS(I,w),ppfd:()=>ppfd(),suff:()=>suff(),get parts(){return parts},get days(){return days},get hist(){return hist},CAP,MIS,startMis:m=>startMis(m),panel:()=>panel(),lossZones:(w)=>lossZones(PL(),w),get fertN(){return fertN},hookAddP:f=>{const o=addP;addP=(t,x,y)=>{const n=parts.length;o(t,x,y);f(parts.length===n+1)};return()=>{addP=o}},' +
+  'get pend(){return pend},get reduce(){return reduce},drainFF:()=>{while(ff>0){step();ff--}rebuild()},mission:()=>mission(),lostN:()=>lostN(),limits:()=>limits(),grossPS:(I,w)=>grossPS(I,w,PL()),misStop:()=>misStop(),get done(){return done},runOK:x=>runOK(x),' +
   /* everything the model keeps: the plant's stores, every counter, the partners and the soil, particle by particle */
   'state:()=>{const r=v=>typeof v=="number"?+v.toFixed(9):v,o=x=>Object.keys(x).sort().map(k=>k+"="+r(x[k])).join(",");' +
   'return ["tick="+tick,o(P),o(routes),o(lv),"soil="+[soilN,soilA,soilP,soilK].join("/"),"pend="+pend.length,parts.map(p=>p.t+p.s+":"+r(p.x)+":"+r(p.y)).join(";")].join(" | ")}};';
@@ -253,6 +253,117 @@ p.d.head.appendChild = function(el){ if (el.tagName == 'SCRIPT' && /three/.test(
 p.d.querySelector('#m3d').click();
 await sleep(30);
 check('a failed 3D load shows the 2D view with its message', !p.d.querySelector('#mcv').hidden && /could not load/.test(p.d.querySelector('#m3msg').textContent), p.d.querySelector('#m3msg').textContent);
+
+/* 14. fourth review: a shade plant in strong light loses sugar to photoinhibition, and the app says so */
+p = open(); M = p.M;
+['clientWidth', 'clientHeight'].forEach(function(k, j){ Object.defineProperty(p.d.querySelector('#lrc'), k, { configurable: true, value: j ? 260 : 340 }); });
+M.preset(FOREST); days(M, 1);
+M.S.temp = 31; M.S.sun = 1; M.S.dn = false; M.S.rain = .5;
+for (var k = 0; k < 40; k++) M.step();
+check('shade plant at 31 °C in full sun has water and green leaves', M.suff().w > .95 && M.leafQ() > .95, M.suff().w + ' ' + M.leafQ());
+check('and loses sugar', M.P.net < 0, M.P.net);
+var LZ = M.lossZones(M.psW());
+check('the chart finds two loss zones, dim and too bright', LZ.length === 2 && LZ[0][0] === 0 && LZ[1][1] >= 2000, JSON.stringify(LZ));
+M.panel();
+var msg = p.d.querySelector('#msg').textContent;
+check('the message blames too much light, not thirst', /photoinhibition/.test(msg) && !/thirsty/.test(msg), msg);
+check('the chart key names both compensation points', /below about [\d,]+ and above about [\d,]+/.test(p.d.querySelector('#lkey').textContent), p.d.querySelector('#lkey').textContent);
+
+/* 15. rain and decay are never held back by how many particles are in the soil */
+M.preset(3); M.S.rain = 1;
+for (var k = 0; k < 1500; k++) M.parts.push({ t: 'K', x: 100 + (k % 700), y: 700, s: 0 });
+var called = 0, kept = 0, unhook = M.hookAddP(function(ok){ called++; if (ok) kept++; });
+days(M, 1);
+unhook();
+check('in soil crowded with fertiliser, every raindrop and every nutrient freed by decay arrives', called > 200 && kept === called, kept + ' of ' + called);
+
+/* 16. the root rot challenge: no fertiliser, no day-night switch, and a broken rule beats a win on the same step */
+p = open(); M = p.M;
+ROT = M.MIS.find(function(m){ return m.id == 'rot'; });
+M.startMis(ROT); M.step(); p.d.querySelector('#fertK').click(); M.step(); M.mission();
+check('adding fertiliser ends the root rot challenge', !M.act && /Fertiliser was added/.test(p.d.querySelector('#mbanner').textContent), p.d.querySelector('#mbanner').textContent);
+M.startMis(ROT); M.S.dn = !M.S.dn; M.step(); M.mission();
+check('switching day and night ends it too', !M.act && /weather or the soil was changed/.test(p.d.querySelector('#mbanner').textContent), p.d.querySelector('#mbanner').textContent);
+M.startMis(ROT); M.S.bact = true; M.S.myco = true;
+for (var k = 0; k < M.DAYL + 5; k++) M.step();
+M.lv.path = .1; M.S.rain = .1; M.step(); M.mission();
+check('winning on the same step as lowering the rain counts as a loss', !/Challenge complete/.test(p.d.querySelector('#mbanner').textContent) && /weather or the soil/.test(p.d.querySelector('#mbanner').textContent), p.d.querySelector('#mbanner').textContent);
+
+/* 17. the plant never grows past its maximum */
+var overMax = 0;
+for (var i = 0; i < M.PRESETS.length; i++){ M.preset(i); for (var k = 0; k < 8 * M.DAYL; k++){ var b0 = M.P.bio; M.step(); if (M.P.bio > b0 && M.P.bio > M.P.cap + 1e-9) overMax++; } }
+check('in all 16 scenarios over 8 days, the plant never grows past its cap', overMax === 0, overMax);
+M.preset(0); days(M, 8);
+check('Living soil stops at exactly 100', M.P.bio === 100, M.P.bio);
+
+/* 18. switching between 2D and 3D quickly: one download, and an old result never changes the view */
+var held = [], ap2 = p.d.head.appendChild.bind(p.d.head);
+p.d.head.appendChild = function(el){ if (el.tagName == 'SCRIPT' && /three/.test(el.src)){ held.push(el); return el; } return ap2(el); };
+var b3 = p.d.querySelector('#m3d');
+b3.click(); b3.click(); b3.click();
+check('three quick taps start one download', held.length === 1, held.length);
+b3.click(); /* back to 2D before the download ends */
+held[0].onerror(new Error('blocked')); await sleep(20);
+check('a download that fails after the switch back to 2D leaves no stale message', !p.d.querySelector('#mcv').hidden && p.d.querySelector('#m3msg').textContent === '', p.d.querySelector('#m3msg').textContent);
+b3.click();
+check('after a failed download, a new tap tries again', held.length === 2, held.length);
+held[1].onerror(new Error('blocked')); await sleep(20);
+check('and if that fails too, the 2D view says why', !p.d.querySelector('#mcv').hidden && /could not load/.test(p.d.querySelector('#m3msg').textContent));
+
+/* 19. own sweep: the limit line names what really holds growth back, and light is never blamed while sugar piles up unused */
+p = open(); M = p.M;
+function limAfter(i, d){ M.preset(i); M.drainFF(); days(M, d); M.panel(); return M.limits().sort(function(a, b){ return a[1] - b[1]; })[0][0]; }
+var byName = function(re){ return M.PRESETS.findIndex(function(x){ return re.test(x[0]); }); };
+check('Downpour is held back by waterlogging', limAfter(byName(/^Downpour/), 5) === 'waterlogging');
+check('Acid soil is held back by the acid', limAfter(byName(/^Acid soil/), 5) === 'acid soil');
+check('Heatwave is held back by temperature', limAfter(byName(/^Heatwave/), 5) === 'temperature');
+check('the line under the size says so', /temperature/.test(p.d.querySelector('#limit').textContent), p.d.querySelector('#limit').textContent);
+M.preset(byName(/^Low potassium/)); M.drainFF(); days(M, 5); M.panel();
+check('with a full sugar store, light counts as no limit at all', M.P.C >= 11 && M.limits()[0][1] === 1, M.P.C);
+check('and the growth line says sugar piles up unused, held back by potassium', /piles up unused, held back by potassium/.test(p.d.querySelector('#btrend').textContent), p.d.querySelector('#btrend').textContent);
+check('saved runs accept the new limits and a dead plant', ['waterlogging', 'fertiliser burn', 'acid soil', 'temperature', 'dead'].every(function(l){ return M.runOK({ b: 20, s: 0, img: 'data:image/jpeg;base64,AAAA', l: l, c: [] }); }));
+
+/* 20. own sweep: a full-grown plant's leaves work as hard as before (only the full sugar store slows them) */
+M.preset(0); M.P.bio = 50; var g50 = M.grossPS(800, 1); M.P.bio = 100; var g100 = M.grossPS(800, 1);
+check('photosynthesis per leaf is the same at size 50 and size 100', g50 === g100, g50 + ' ' + g100);
+
+/* 21. own sweep: the two challenges that could not be won */
+var NIGHT = M.MIS.find(function(m){ return m.id == 'night'; }), SHADE = M.MIS.find(function(m){ return m.id == 'shade'; });
+M.startMis(NIGHT);
+check('Survive the night starts in Dusk with day and night on', M.PRESETS[NIGHT.s][0] === 'Dusk' && M.S.dn === true && M.P.bio < 30);
+for (var k = 0; k < 2 * M.DAYL && M.act && !M.act.res; k++) M.step();
+check('doing nothing at Dusk does not win it', M.act && !M.act.res);
+M.S.sun = 1;
+for (var k = 0; k < 3 * M.DAYL && M.act && !M.act.res; k++) M.step();
+check('more light wins it within a few days', M.act && M.act.res === 1);
+M.mission();
+M.S.dn = true; M.startMis(SHADE);
+check('Forest floor survivor turns day and night off, since no plant gains sugar at night', M.S.dn === false);
+M.S.sun = .15; for (var k = 0; k < 3 * M.DAYL + 5 && M.act && !M.act.res; k++) M.step();
+check('and can then be won in dim light', M.act && M.act.res === 1, M.act && M.act.good);
+
+/* 22. own sweep: a challenge won on the last step is kept even if the scenario changes at once */
+p = open(); M = p.M;
+M.startMis(NIGHT); M.act.res = 1; M.misStop();
+check('a win is saved, not thrown away, when the scenario changes on the same step', M.done.night === 1 && /"night":1/.test(p.w.localStorage.getItem('rsl-mis') || ''), p.w.localStorage.getItem('rsl-mis'));
+
+/* 23. own sweep: a plant kept in the dark starves and dies instead of sitting at size 2 for ever */
+M.startMis(SHADE); M.S.sun = 0; M.S.dn = false;
+for (var k = 0; k < 120 * M.DAYL && !M.P.dead; k++) M.step();
+check('in total darkness the plant dies', M.P.dead === true && M.P.bio === 2, M.P.bio);
+var t0 = M.tick; M.step();
+check('a dead plant stops the clock and the simulation pauses', M.tick === t0 && M.S.run === false);
+M.panel();
+check('the size line and the limit say it died', /has died/.test(p.d.querySelector('#btrend').textContent) && /died/.test(p.d.querySelector('#limit').textContent), p.d.querySelector('#btrend').textContent);
+M.mission();
+check('and the challenge ends with that reason', !M.act && /starved and died/.test(p.d.querySelector('#mbanner').textContent), p.d.querySelector('#mbanner').textContent);
+p.d.querySelector('#reset').click();
+check('Replant brings a living plant back', !M.P.dead && M.P.bio > 2);
+
+/* 24. own sweep: potassium washed below the roots is counted and shown */
+M.preset(byName(/^Downpour/)); M.S.tex = 'sand'; days(M, 6); M.panel();
+check('potassium washed away is counted', M.routes.kleach > 0, M.routes.kleach);
+check('and shown in the routes list', /K washed away/.test(p.d.querySelector('#routes').textContent));
 console.log((n - fails) + '/' + n + ' checks passed');
 process.exit(fails ? 1 : 0);
 })().catch(function(e){ console.log('FAIL crashed: ' + (e && e.stack || e)); process.exit(1); });
