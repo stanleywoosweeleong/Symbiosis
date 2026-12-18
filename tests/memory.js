@@ -70,9 +70,28 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
     }
   }
 
-  var S0 = await sample(), rows = [S0];
+
+  /* where the memory goes: objects by kind, from two heap snapshots */
+  async function snap(){
+    var chunks = []; var on = function(e){ chunks.push(e.chunk); };
+    cdp.on('HeapProfiler.addHeapSnapshotChunk', on);
+    for (var g = 0; g < 3; g++) await cdp.send('HeapProfiler.collectGarbage');
+    await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+    cdp.off('HeapProfiler.addHeapSnapshotChunk', on);
+    var H = JSON.parse(chunks.join('')), F = H.snapshot.meta.node_fields, T = H.snapshot.meta.node_types[0], N = H.nodes, S = H.strings, W = F.length;
+    var it = F.indexOf('type'), iname = F.indexOf('name'), isz = F.indexOf('self_size'), out = {};
+    for (var j = 0; j < N.length; j += W){ var k = T[N[j + it]] + ':' + String(S[N[j + iname]]).slice(0, 60); var o = out[k] || (out[k] = [0, 0]); o[0]++; o[1] += N[j + isz]; }
+    return out;
+  }
+  async function domKinds(){ return page.evaluate(function(){ var m = {}; document.querySelectorAll('*').forEach(function(e){ var p = e.parentElement, k = e.tagName + ' in ' + (p ? (p.id ? '#' + p.id : p.tagName + (p.className ? '.' + String(p.className).split(' ')[0] : '')) : '-'); m[k] = (m[k] || 0) + 1; }); return m; }); }
+  function diff(a, b, sz){ return Object.keys(b).map(function(k){ var x = a[k] || (sz ? [0, 0] : 0), y = b[k]; return sz ? [k, y[0] - x[0], y[1] - x[1]] : [k, y - x]; })
+    .filter(function(r){ return r[1] > 0 || (sz && r[2] > 0); }).sort(function(p, q){ return sz ? q[2] - p[2] : q[1] - p[1]; }).slice(0, 25); }
+  var S0 = await sample(), rows = [S0], snapA, domA;
   console.log('start  ' + JSON.stringify(S0));
-  for (var q = 1; q <= ROUNDS; q++){ await round(); var x = await sample(); rows.push(x); console.log('round ' + q + ' ' + JSON.stringify(x)); }
+  for (var q = 1; q <= ROUNDS; q++){ await round(); var x = await sample(); rows.push(x); console.log('round ' + q + ' ' + JSON.stringify(x)); if (q === 2){ snapA = await snap(); domA = await domKinds(); } }
+  if (process.env.MEMDIAG || rows[ROUNDS].heapMB - rows[2].heapMB > 1){ var snapB = await snap(), domB = await domKinds();
+    console.log('grew since round 2 (kind, count, bytes):'); diff(snapA, snapB, true).forEach(function(r){ console.log('  ' + r.join('  ')); });
+    console.log('page elements added since round 2:'); diff(domA, domB, false).forEach(function(r){ console.log('  ' + r.join('  ')); }); }
 
   /* judge from round 2 on, after the one-time costs (3D library, its shaders, first pictures) */
   var a = rows[2], b = rows[ROUNDS], per = (b.heapMB - a.heapMB) / (ROUNDS - 2);
