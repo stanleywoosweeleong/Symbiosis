@@ -454,7 +454,8 @@ check('light and temperature have their own rows under their own caption', /Ligh
 
 /* 31. sixth review: stored sugar keeps growth going while light is low, and the panel says so */
 // enough nutrients in the plant that only sugar decides (nutrients arrive in pulses, and this check is about the sugar store)
-M.preset(0); M.drainFF(); days(M, 1); M.S.sun = .12; M.P.N = Math.max(M.P.N, 3); M.P.Ph = Math.max(M.P.Ph, 1); M.P.K = Math.max(M.P.K, 2); var b0 = M.P.bio, c0 = M.P.C;
+// and sugar in store beyond the partners' budget, which growth may not spend: a plant growing as fast as its sugar allows keeps none spare
+M.preset(0); M.drainFF(); days(M, 1); M.S.sun = .12; M.P.N = Math.max(M.P.N, 3); M.P.Ph = Math.max(M.P.Ph, 1); M.P.K = Math.max(M.P.K, 2); M.P.C = Math.max(M.P.C, M.P.alloc + 4); var b0 = M.P.bio, c0 = M.P.C;
 for (var k = 0; k < 60; k++) M.step(); M.panel();
 check('with low light and sugar in store, the plant still grows for a while', M.P.bio > b0 && M.P.C < c0, b0 + ' ' + M.P.bio);
 check('and the sugar panel explains it', /stored sugar keeps the plant growing|lives on this store/.test(p.d.querySelector('#sugarR').textContent), p.d.querySelector('#sugarR').textContent);
@@ -723,7 +724,11 @@ check('and every layer stays within its pores afterwards', wl0 <= 1 + 1e-9, wl0)
 M.preset(0); M.drainFF(); days(M, 1);
 var nodH = M.visNod.map(function(n){ return M.rootU(n); }), rvLow = Math.min.apply(null, nodH) * .99;
 check('the test plant has nodules', M.visNod.length > 3 && rvLow > .005, M.visNod.length + ' ' + rvLow);
-var fx0 = M.routes.Nfix; for (var k = 0; k < M.DAYL; k++){ M.P.rv = rvLow; M.P.N = 0; M.step(); }
+// each step, the living share is set just below the shallowest nodule's root, counted on today's root system
+// (new roots and nodules keep appearing as the plant grows, so a share fixed at the start would not stay below them)
+var fx0 = M.routes.Nfix; for (var k = 0; k < M.DAYL; k++){
+  var mnU = Math.min.apply(null, M.visNod.map(function(n){ return M.rootU(n); }).concat([1]));
+  M.P.rv = M.visN.filter(function(i){ return M.rootU(i) < mnU; }).length / M.visN.length; M.P.N = 0; M.step(); }
 check('with every nodule-bearing root dead (other roots still alive), nodules fix no nitrogen', M.routes.Nfix === fx0 && M.visN.some(function(i){ return M.rootSt(i) > 0; }), M.routes.Nfix - fx0);
 function fixDay(sat){ M.preset(0); M.drainFF(); days(M, 1); var f0 = M.routes.Nfix;
   for (var k = 0; k < 2 * M.DAYL; k++){ M.P.N = 0; M.P.Wt = 10; if (sat) for (var b = 0; b < M.NB; b++) M.wBand[b] = Math.ceil(M.TX().pore / M.NB); M.step(); } return M.routes.Nfix - f0; }

@@ -422,10 +422,11 @@ function panel(){
  $('#stores').innerHTML=ND.map(([c,n,k,v])=>row(c,n,v,1,Math.round(v*100)+'%').replace('class="row"',!full&&k==(stressed?worst:lim[0])?'class="row low"':'class="row"')).join('');
  // below the line: what the leaves have to work with (light and warmth), then the sugar store they fill.
  // These are not growth limits by themselves: stored sugar keeps growth going while light is low.
+ // Growth can spend only the sugar beyond the partners' budget (P.alloc), so the notes about growth go by that part.
  $('#sugarR').innerHTML=`<p class="cap">${tt('Light and warmth for the leaves')}</p>`+row('#e8a317',tt('Light for sugar'),lightF(),1,Math.round(lightF()*100)+'%')+row('#d9822b',tt('Right temperature'),tempF(),1,Math.round(tempF()*100)+'%')+
   row('var(--cS)',tt('Sugar in store'),P.C,12,Math.round(P.C/12*100)+'%')+
-  (P.net>0&&P.C<.6?`<p class="snote">${tt('Empty because the plant turns new sugar straight into growth.')}</p>`:P.net<=0?`<p class="snote">${P.C>.1?tt('No new sugar now, so the plant lives on this store.'):tt('No sugar left, so the plant burns its own body and shrinks.')}</p>`:
-   lightF()<.5&&P.C>2?`<p class="snote">${tt('Light is low, but stored sugar keeps the plant growing for now.')}</p>`:'');
+  (P.net>0&&P.C-P.alloc<.6?`<p class="snote">${P.alloc>.3?tt('This sugar is set aside for the partners; the plant turns the rest straight into growth.'):tt('Empty because the plant turns new sugar straight into growth.')}</p>`:P.net<=0?`<p class="snote">${P.C>.1?tt('No new sugar now, so the plant lives on this store.'):tt('No sugar left, so the plant burns its own body and shrinks.')}</p>`:
+   lightF()<.5&&P.C-P.alloc>2?`<p class="snote">${tt('Light is low, but stored sugar keeps the plant growing for now.')}</p>`:'');
  // the soil now, beside the rain and pH that set it: how full of water the pores are, and how salty the soil water is (relative, no units)
  {const wp=wfps(),sf=saltF();
   $('#soilnow').innerHTML=row(wp>.65?'#c0453f':'var(--cW)',tt('Pores full of water'),wp,1,Math.round(wp*100)+'%')+
