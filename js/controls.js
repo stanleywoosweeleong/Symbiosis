@@ -131,7 +131,7 @@ function whR(){return Math.max(18,WH.drum.clientHeight/2-4)} // drum radius in p
 const WK={c:$('#swknurl'),w:0,h:0,dpr:0,lathe:null};
 function whLathe(w,h,d){const o=document.createElement('canvas');o.width=w*d;o.height=h*d;const g=o.getContext('2d');if(!g)return null;
  g.scale(d,d);let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
- for(let x=0;x<w;x+=.5){const v=rnd();g.fillStyle=v<.5?`rgba(255,255,255,${(.05+.12*v).toFixed(3)})`:`rgba(40,44,48,${(.03+.07*(v-.5)).toFixed(3)})`;g.fillRect(x,0,.5,h)}
+ for(let x=0;x<w;x+=.5){const v=rnd();g.fillStyle=v<.5?`rgba(255,255,255,${(.04+.09*v).toFixed(3)})`:`rgba(40,44,48,${(.03+.07*(v-.5)).toFixed(3)})`;g.fillRect(x,0,.5,h)}
  return o}
 function whMetal(){
  const c=WK.c;if(!c)return;const w=c.clientWidth,h=c.clientHeight,d=Math.min(3,devicePixelRatio||1);if(!w||!h)return;
@@ -144,11 +144,14 @@ function whMetal(){
  const cw=Math.max(6,Math.round(w*.16)),st=WA/5; // collar width; five teeth to each number
  for(let j=Math.floor((ph-Math.PI/2)/st)-1;j<=Math.ceil((ph+Math.PI/2)/st)+1;j++){
   const a=j*st-ph,a0=Math.max(-Math.PI/2,a-st/2),a1=Math.min(Math.PI/2,a+st/2);if(a1<=a0)continue;
-  const y0=Rw+Rw*Math.sin(a0),y1=Rw+Rw*Math.sin(a1),ym=Rw+Rw*Math.sin(Math.max(a0,Math.min(a1,a))),lit=Math.max(0,Math.cos(a-.12));
-  const hi=Math.round(70+185*Math.pow(lit,1.4)),lo=Math.round(24+70*lit);
-  [[0,cw],[w-cw,cw]].forEach(([x,ww])=>{
-   g.fillStyle=`rgb(${hi},${hi+3},${hi+6})`;g.fillRect(x,y0,ww,ym-y0+.3); // the tooth's lit face
-   g.fillStyle=`rgb(${lo},${lo+3},${lo+6})`;g.fillRect(x,ym,ww,y1-ym+.3)})} // the groove in its shadow
+  const y0=Rw+Rw*Math.sin(a0),y1=Rw+Rw*Math.sin(a1),lit=Math.max(0,Math.cos(a-.12));
+  const v=f=>{const q=Math.round(f);return `rgb(${q},${q+3},${q+6})`},hi=60+190*Math.pow(lit,1.3),lo=22+60*lit;
+  const gr=g.createLinearGradient(0,y0,0,y1); // one ridge: lit upper flank, bright crest, shaded lower flank
+  gr.addColorStop(0,v(lo*1.2));gr.addColorStop(.38,v(hi));gr.addColorStop(.5,v(hi*.86));gr.addColorStop(1,v(lo*.7));
+  g.fillStyle=gr;g.fillRect(0,y0,cw,y1-y0+.4);g.fillRect(w-cw,y0,cw,y1-y0+.4);
+  g.fillStyle=`rgba(12,14,16,${(.35+.4*lit).toFixed(2)})`;g.fillRect(0,y1-.6,cw,.8);g.fillRect(w-cw,y1-.6,cw,.8)} // the cut between teeth
+ [[0,cw,0],[w-cw,cw,1]].forEach(([x,ww,r])=>{const e=g.createLinearGradient(x,0,x+ww,0); // the collar curves away at its outer edge
+  e.addColorStop(r?1:0,'rgba(10,12,14,.42)');e.addColorStop(.55,'rgba(10,12,14,0)');e.addColorStop(r?0:1,'rgba(255,255,255,.1)');g.fillStyle=e;g.fillRect(x,0,ww,h)});
  g.fillStyle='rgba(20,22,25,.55)';g.fillRect(cw,0,1,h);g.fillRect(w-cw-1,0,1,h); // the machined step between teeth and face
  g.fillStyle='rgba(255,255,255,.5)';g.fillRect(cw+1,0,1,h);g.fillRect(w-cw-2,0,1,h);
 }
