@@ -81,7 +81,23 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
     var H = JSON.parse(chunks.join('')), F = H.snapshot.meta.node_fields, T = H.snapshot.meta.node_types[0], N = H.nodes, S = H.strings, W = F.length;
     var it = F.indexOf('type'), iname = F.indexOf('name'), isz = F.indexOf('self_size'), out = {};
     for (var j = 0; j < N.length; j += W){ var k = T[N[j + it]] + ':' + String(S[N[j + iname]]).slice(0, 60); var o = out[k] || (out[k] = [0, 0]); o[0]++; o[1] += N[j + isz]; }
-    return out;
+    var iid = F.indexOf('id'), ids = new Set(); for (var j2 = 0; j2 < N.length; j2 += W) ids.add(N[j2 + iid]);
+    return { agg: out, ids: ids, H: H };
+  }
+  /* the shortest chain of references that keeps a new object alive, from the page's roots */
+  function why(B, A, names){
+    var H = B.H, F = H.snapshot.meta.node_fields, W = F.length, N = H.nodes, E = H.edges, S = H.strings, EF = H.snapshot.meta.edge_fields, EW = EF.length;
+    var ET = H.snapshot.meta.edge_types[0], NT = H.snapshot.meta.node_types[0];
+    var iec = F.indexOf('edge_count'), iname = F.indexOf('name'), iid = F.indexOf('id'), it = F.indexOf('type');
+    var ety = EF.indexOf('type'), en = EF.indexOf('name_or_index'), eto = EF.indexOf('to_node'), nn = N.length / W;
+    var first = new Int32Array(nn + 1), e = 0; for (var i = 0; i < nn; i++){ first[i] = e; e += N[i * W + iec] * EW; } first[nn] = e;
+    var par = new Int32Array(nn).fill(-1), pe = new Int32Array(nn).fill(-1), q = [0]; par[0] = 0;
+    for (var h = 0; h < q.length; h++){ var v = q[h]; for (var x = first[v]; x < first[v + 1]; x += EW){ var t = ET[E[x + ety]]; if (t === 'weak') continue; var to = E[x + eto] / W; if (par[to] < 0){ par[to] = v; pe[to] = x; q.push(to); } } }
+    var label = function(i){ return NT[N[i * W + it]] + ':' + String(S[N[i * W + iname]]).slice(0, 40); };
+    names.forEach(function(nm){ var shown = 0;
+      for (var i = 0; i < nn && shown < 2; i++){ if (String(S[N[i * W + iname]]) !== nm || A.ids.has(N[i * W + iid]) || par[i] < 0) continue; shown++;
+        var path = [], c = i, guard = 0; while (c !== 0 && guard++ < 40){ var x = pe[c], t = ET[E[x + ety]], nmx = (t === 'element' || t === 'hidden') ? '[' + E[x + en] + ']' : String(S[E[x + en]]); path.unshift(nmx + ' -> ' + label(c)); c = par[c]; }
+        console.log('  kept alive: ' + nm + '\n    ' + path.slice(-14).join('\n    ')); } });
   }
   async function domKinds(){ return page.evaluate(function(){ var m = {}; document.querySelectorAll('*').forEach(function(e){ var p = e.parentElement, k = e.tagName + ' in ' + (p ? (p.id ? '#' + p.id : p.tagName + (p.className ? '.' + String(p.className).split(' ')[0] : '')) : '-'); m[k] = (m[k] || 0) + 1; }); return m; }); }
   function diff(a, b, sz){ return Object.keys(b).map(function(k){ var x = a[k] || (sz ? [0, 0] : 0), y = b[k]; return sz ? [k, y[0] - x[0], y[1] - x[1]] : [k, y - x]; })
@@ -90,7 +106,8 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
   console.log('start  ' + JSON.stringify(S0));
   for (var q = 1; q <= ROUNDS; q++){ await round(); var x = await sample(); rows.push(x); console.log('round ' + q + ' ' + JSON.stringify(x)); if (q === 2){ snapA = await snap(); domA = await domKinds(); } }
   if (process.env.MEMDIAG || rows[ROUNDS].heapMB - rows[2].heapMB > 1){ var snapB = await snap(), domB = await domKinds();
-    console.log('grew since round 2 (kind, count, bytes):'); diff(snapA, snapB, true).forEach(function(r){ console.log('  ' + r.join('  ')); });
+    console.log('grew since round 2 (kind, count, bytes):'); diff(snapA.agg, snapB.agg, true).forEach(function(r){ console.log('  ' + r.join('  ')); });
+    why(snapB, snapA, ['HTMLCanvasElement', 'CanvasRenderingContext2D', 'mn', 'Float32Array']);
     console.log('page elements added since round 2:'); diff(domA, domB, false).forEach(function(r){ console.log('  ' + r.join('  ')); }); }
 
   /* judge from round 2 on, after the one-time costs (3D library, its shaders, first pictures) */
