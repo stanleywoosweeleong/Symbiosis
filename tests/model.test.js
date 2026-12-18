@@ -8,7 +8,7 @@ function check(name, ok, extra){ n++; if (!ok){ fails++; console.log('FAIL ' + n
 var HOOK = 'preset(0);renderRuns();';
 if (P.HTML.indexOf(HOOK) < 0){ console.log('FAIL the test hook is missing from index.html'); process.exit(1); }
 var EXPOSE = 'window.__sim={get P(){return P},get S(){return S},get tick(){return tick},get lv(){return lv},get act(){return act},get runs(){return runs},' +
-  'get routes(){return routes},get ff(){return ff},PRESETS,SDEF,DAYL,step:()=>step(),preset:i=>preset(i),loop:t=>loop(t),reset:()=>reset(),setRun:v=>{S.run=v},setSpeed:v=>{S.speed=v},sizesByDay:()=>sizesByDay(),' +
+  'get routes(){return routes},get limA(){return limA},get omF(){return omF},saltC:()=>saltC(),get soilW(){return soilW},gc:()=>growthCalc(),get ff(){return ff},PRESETS,SDEF,DAYL,step:()=>step(),preset:i=>preset(i),loop:t=>loop(t),reset:()=>reset(),setRun:v=>{S.run=v},setSpeed:v=>{S.speed=v},sizesByDay:()=>sizesByDay(),' +
   'psW:()=>psW(),leafQ:()=>leafQ(),netPS:(I,w)=>netPS(I,w),ppfd:()=>ppfd(),suff:()=>suff(),get parts(){return parts},get days(){return days},get hist(){return hist},CAP,MIS,startMis:m=>startMis(m),panel:()=>panel(),lossZones:(w)=>lossZones(PL(),w),get fertN(){return fertN},hookAddP:f=>{const o=addP;addP=(t,x,y)=>{const n=parts.length;o(t,x,y);f(parts.length===n+1)};return()=>{addP=o}},' +
   'get pend(){return pend},get reduce(){return reduce},drainFF:()=>{while(ff>0){step();ff--}rebuild()},mission:()=>mission(),lostN:()=>lostN(),limits:()=>limits(),grossPS:(I,w)=>grossPS(I,w,PL()),misStop:()=>misStop(),get done(){return done},runOK:x=>runOK(x),' +
   /* everything the model keeps: the plant's stores, every counter, the partners and the soil, particle by particle */
@@ -321,7 +321,7 @@ check('Acid soil is held back by the acid', limAfter(byName(/^Acid soil/), 5) ==
 check('Heatwave is held back by temperature', limAfter(byName(/^Heatwave/), 5) === 'temperature');
 check('the line under the size says so', /temperature/.test(p.d.querySelector('#limit').textContent), p.d.querySelector('#limit').textContent);
 M.preset(byName(/^Low potassium/)); M.drainFF(); days(M, 5); M.panel();
-check('with a full sugar store, light counts as no limit at all', M.P.C >= 11 && M.limits()[0][1] === 1, M.P.C);
+check('with a full sugar store, light counts as no limit at all', M.P.C >= 11 && M.limits()[0][1] > .999, M.P.C);
 check('and the growth line says sugar piles up unused, held back by potassium', /piles up unused, held back by potassium/.test(p.d.querySelector('#btrend').textContent), p.d.querySelector('#btrend').textContent);
 check('saved runs accept the new limits and a dead plant', ['waterlogging', 'fertiliser burn', 'acid soil', 'temperature', 'dead'].every(function(l){ return M.runOK({ b: 20, s: 0, img: 'data:image/jpeg;base64,AAAA', l: l, c: [] }); }));
 
@@ -366,6 +366,70 @@ check('Replant brings a living plant back', !M.P.dead && M.P.bio > 2);
 M.preset(byName(/^Downpour/)); M.S.tex = 'sand'; days(M, 6); M.panel();
 check('potassium washed away is counted', M.routes.kleach > 0, M.routes.kleach);
 check('and shown in the routes list', /K washed away/.test(p.d.querySelector('#routes').textContent));
+/* 25. fifth review: growth and the limit line come from one growth sum */
+p = open(); M = p.M;
+M.preset(0); M.drainFF(); days(M, 1);
+var gs = [], dbs = [];
+for (var k = 0; k < 200; k++){ var b0 = M.P.bio, g = M.gc().g; M.step(); if (!M.P.dead && M.P.C > 0){ gs.push(g); dbs.push(M.P.bio - b0); } }
+var worst = 0; gs.forEach(function(g, i){ worst = Math.max(worst, Math.abs(g - dbs[i])); });
+check('each step the plant grows exactly what the growth sum allows', gs.length > 50 && worst < 1e-9, worst);
+var badLim = [];
+[/^Soil without/, /^Drought/, /^Shade/, /^Low potassium/, /^Downpour/, /^Acid soil/, /^Over-limed/, /^Highland/, /^Heatwave/].forEach(function(re){
+  M.preset(byName(re)); M.drainFF(); days(M, 3); M.panel();
+  var L = M.limits().slice().sort(function(a, b){ return a[1] - b[1]; })[0], txt = p.d.querySelector('#limit').textContent;
+  if (M.P.bio < 99.5 && (L[1] < .98 ? txt !== L[0] : !/as fast as it can/.test(txt))) badLim.push(M.PRESETS[byName(re)][0] + ': ' + txt + ' vs ' + L[0]);
+});
+check('the limit line names the term of the growth sum that cuts growth most', !badLim.length, badLim.join('; '));
+M.preset(0); M.drainFF(); M.P.N = M.CAP.N * .2; days(M, .02); M.panel();
+var badBar = [];
+[/^Soil without/, /^Drought/, /^Shade/, /^Low potassium/, /^Downpour/, /^Acid soil/, /^Over-limed/, /^Heatwave/, /^Root rot/].forEach(function(re){
+  M.preset(byName(re)); M.drainFF(); days(M, 4); M.panel();
+  var rows = [].slice.call(p.d.querySelectorAll('#stores .row')).map(function(r){ return [r.classList.contains('low'), parseFloat(r.querySelector('em').textContent)]; });
+  var marked = rows.filter(function(r){ return r[0]; }), lowest = Math.min.apply(null, rows.map(function(r){ return r[1]; }));
+  if (marked.length !== 1 || marked[0][1] !== lowest) badBar.push(M.PRESETS[byName(re)][0] + ': ' + JSON.stringify(rows));
+});
+check('the marked bar is the shortest bar, as the barrel picture says', !badBar.length, badBar.join('; '));
+check('a low store that still covers growth is not named as the limit', M.gc().share.nitrogen === 1 && !/nitrogen/.test(p.d.querySelector('#limit').textContent), p.d.querySelector('#limit').textContent);
+check('a saved run that was not held back reads as growing as fast as it can', M.runOK({ b: 20, s: 0, img: 'data:image/jpeg;base64,AAAA', l: 'none', c: [] }));
+
+/* 26. fifth review: partners are paid from a budget tied to the sugar the leaves made, and every unit of sugar is accounted for */
+M.preset(0); M.drainFF();
+var r0 = JSON.parse(JSON.stringify(M.routes)), c0 = M.P.C, maxAlloc = 0;
+for (var k = 0; k < 6 * M.DAYL; k++){ M.step(); maxAlloc = Math.max(maxAlloc, M.P.alloc - M.P.C); }
+var R = M.routes, dG = R.Cgross - r0.Cgross;
+check('partners get at most a fifth of the sugar made', (R.Cpaid - r0.Cpaid) <= .2 * dG + 1e-9 && (R.Cpaid - r0.Cpaid) > 0, (R.Cpaid - r0.Cpaid) / dG);
+check('the budget for partners never exceeds the sugar in store', maxAlloc <= 1e-9, maxAlloc);
+var bal = M.P.C - c0 - (dG - (R.Cresp - r0.Cresp) - (R.Cpaid - r0.Cpaid) - (R.Cgrow - r0.Cgrow) + (R.Cburn - r0.Cburn));
+check('sugar in store = made - burned - paid - used for growth + body burned', Math.abs(bal) < 1e-6, bal);
+M.preset(byName(/^Dusk/)); M.drainFF(); r0 = JSON.parse(JSON.stringify(M.routes)); c0 = M.P.C; days(M, 2); R = M.routes;
+bal = M.P.C - c0 - ((R.Cgross - r0.Cgross) - (R.Cresp - r0.Cresp) - (R.Cpaid - r0.Cpaid) - (R.Cgrow - r0.Cgrow) + (R.Cburn - r0.Cburn));
+check('the sugar account also balances while the plant burns its body', Math.abs(bal) < 1e-6 && R.Cburn > r0.Cburn, bal);
+M.preset(0); M.drainFF(); days(M, 6); M.step();
+check('with a full store, the sugar reported as made leaves out what could not be stored', M.P.C <= 12 && M.P.net <= 1e-9 + M.routes.Cgross, M.P.net);
+
+/* 27. fifth review: organic matter is a reserve that runs down, and adding it refills it */
+M.preset(0); M.drainFF(); days(M, 20);
+var om20 = M.omF;
+check('organic matter runs down as microbes feed on it', om20 < .95 && om20 > .5, om20);
+M.panel();
+check('and the routes list shows how much is left', /Organic matter left/.test(p.d.querySelector('#routes').textContent));
+var omIn = p.d.querySelector('#om'); omIn.value = '65'; omIn.dispatchEvent(new p.w.Event('input'));
+check('moving the organic matter slider adds a fresh reserve', M.omF === 1);
+
+/* 28. fifth review: fertiliser burn follows the salt in the soil water, so the same fertiliser burns more in dry soil */
+var HEAVY = byName(/^Heavy fertiliser/);
+M.preset(HEAVY); M.S.rain = .05; days(M, 1.5); var dry = M.saltC();
+M.preset(HEAVY); M.S.rain = .5; days(M, 1.5); var wet = M.saltC();
+check('the same fertiliser is saltier in dry soil than in wet soil', dry > wet * 1.5, dry + ' ' + wet);
+M.preset(0); M.drainFF();
+check('Living soil has no salt burn', M.saltC() < .05, M.saltC());
+
+/* 29. fifth review: long runs stay bounded, because phosphate is fixed onto soil minerals as in real soil */
+M.preset(0); M.drainFF(); days(M, 40);
+var nP = M.parts.filter(function(x){ return x.t === 'P'; }).length;
+check('after 40 days free phosphate stays bounded', nP < 120, nP);
+check('phosphate locked onto soil minerals is counted', M.routes.pfix > 20, M.routes.pfix);
+check('and the whole soil stays a manageable size', M.parts.length < 900, M.parts.length);
 console.log((n - fails) + '/' + n + ' checks passed');
 process.exit(fails ? 1 : 0);
 })().catch(function(e){ console.log('FAIL crashed: ' + (e && e.stack || e)); process.exit(1); });
