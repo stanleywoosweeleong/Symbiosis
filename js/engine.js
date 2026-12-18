@@ -61,14 +61,14 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const INFO={
  root:[tt('Root'),tt('Roots take up water and dissolved nutrients mostly near their tips, through fine root hairs. Each uptake empties the soil right around the root, a depletion zone, especially for slow-moving phosphorus.')],
  hypha:[tt('Mycorrhizal fungus'),tt('Arbuscular mycorrhizal threads (hyphae) grow out of the root into soil the root cannot reach. They are far thinner than roots and gather phosphorus and water, trading them for sugar and fats inside root cells. About 70% of land plant species host this kind of fungus.')],
- nodule:[tt('Root nodule with rhizobia'),tt('Rhizobia bacteria live inside these swellings on legume roots. With the enzyme nitrogenase they turn nitrogen gas from soil air into ammonium for the plant, which pays with sugar. Nearly all crops that grow these nodules are legumes, such as groundnut, long bean, soybean and legume cover crops; durian, oil palm, rubber and chilli do not. With plenty of nitrate in the soil, the plant forms fewer nodules and fixes less.')],
+ nodule:[tt('Root nodule with rhizobia'),tt('Rhizobia bacteria live inside these swellings on legume roots. With the enzyme nitrogenase they turn nitrogen gas from soil air into ammonium for the plant, which pays in carbon, mainly as organic acids such as malate. Nearly all crops that grow these nodules are legumes, such as groundnut, long bean, soybean and legume cover crops; durian, oil palm, rubber and chilli do not. With plenty of nitrate in the soil, the plant forms fewer nodules and fixes less.')],
  bact:[tt('Rhizosphere bacteria'),tt('Bacteria crowd around roots, fed by sugars, amino acids and organic acids the root leaks (exudates). As they decompose organic matter they release mineral nitrogen and phosphorus the plant can absorb. Some also dissolve locked-up phosphate.')],
  om:[tt('Organic matter'),tt('Dead leaves, roots and old microbes. Plants cannot use it directly: decomposers must break it down first (mineralisation) to release nitrate, ammonium and phosphate. As they do, they use it up, so it lasts only if mulch, compost or crop residues keep adding more.')],
  N:[tt('Nitrate'),tt('Nitrate dissolves in water and moves freely, so roots can reach it, but rain also washes it below the roots (leaching). Plants need it for proteins and chlorophyll; without it older leaves turn yellow first.')],
  P:[tt('Phosphorus'),tt('Phosphate binds tightly to soil particles and barely moves. A root can only reach what lies a millimetre or two away, which is why fungal threads matter so much. Shortage gives dark, purplish leaves, starting with the older, lower leaves.')],
  K:[tt('Potassium'),tt('Potassium ions cling loosely to clay and humus and are released slowly as minerals weather. Plants use potassium to open and close the pores on their leaves and to run enzymes. Without it, older leaves get brown, scorched edges and the plant loses water faster.')],
  W:[tt('Water'),tt('Water carries nutrients to the root and keeps the leaves open for photosynthesis. Most of what the plant absorbs leaves again through its leaves (transpiration).')],
- S:[tt('Sugar'),tt('Made in the leaves by photosynthesis and sent down the phloem. Part feeds root growth; part is paid out to fungi, rhizobia and bacteria.')],
+ S:[tt('Sugar'),tt('Made in the leaves by photosynthesis and sent down the phloem as sucrose. Part feeds root growth; part pays the partners in carbon: sugars and fats to fungi, organic acids such as malate to rhizobia, and root leakage to bacteria.')],
  leaf:[tt('Leaves'),tt('Leaves capture sunlight and turn carbon dioxide and water into sugar. Their colour shows the plant\'s nutrition: pale yellow lower leaves mean nitrogen shortage, purple tints on lower leaves mean phosphorus shortage, drooping means thirst.')],
  A:[tt('Ammonium'),tt('Decomposers release nitrogen as ammonium. Its positive charge makes it cling to clay, so it washes out less than nitrate. Nitrifying bacteria turn it into nitrate; in alkaline soil some escapes as ammonia gas.')],
  path:[tt('Root rot'),tt('Water moulds such as Phytophthora and Pythium swim through wet soil as spores, attack root tips and leave brown lesions that stop uptake. In Malaysia, Phytophthora palmivora causes durian root rot and patch canker. Protective bacteria compete with them and make antibiotics, and mycorrhizal fungi prime the plant\'s defences (induced resistance).')],
@@ -148,12 +148,14 @@ let P,parts,lv,tick,routes,hist,days,hl,msgT,limA={},omF=1,soilW=0,pondW=0,pFix=
 /* vf: how far each partner's picture has caught up with its switch, so a switch shows at once (threads brown and
    pull back, nodules pale, bacteria vanish, rot spores swim in) while the simulation itself changes at its own pace.
    pend: fertiliser granules on their way down; they enter the soil in step(), at a set tick, so how often the
-   screen redraws never changes when or where they land. pops: short-lived marks (+N, splash rings, a pulse over the roots). */
-let rootBot=0,deepN=0,vf={myco:1,rhiz:1,bact:1,path:0},pend=[],pops=[],ff=0; // ff: steps still to fast-forward after a scenario opens
+   screen redraws never changes when or where they land. pops: short-lived marks (+N, splash rings, a pulse over the roots).
+   drops: pictures only, for fertiliser spread while the clock is paused. Those granules are already in the soil (the clock
+   cannot carry them down), so each drop is a granule drawn falling onto the spot where its particle already sits. */
+let rootBot=0,deepN=0,vf={myco:1,rhiz:1,bact:1,path:0},pend=[],pops=[],drops=[],ff=0; // ff: steps still to fast-forward after a scenario opens
 function reset(){
  // alloc starts at .5: sugar the seedling brings from its seed, set aside for its first partners, not sugar made in the run
  P={bio:16,C:4,N:4,Ph:1,K:3,Wt:10,rd:.35,fe:1,mg:1,net:0,alloc:.5,rv:1,deadBy:''};S.fertUsed=false;limA={};omF=1;pFix=0;pondW=0;upCap=0;wlR=0;
- lv={myco:S.myco?.45:0,rhiz:S.rhiz?.4:0,bact:S.bact?.5:0,path:0,anox:0};vf={myco:+S.myco,rhiz:+S.rhiz,bact:+S.bact,path:+S.path};pend=[];pops=[];ff=0;
+ lv={myco:S.myco?.45:0,rhiz:S.rhiz?.4:0,bact:S.bact?.5:0,path:0,anox:0};vf={myco:+S.myco,rhiz:+S.rhiz,bact:+S.bact,path:+S.path};pend=[];pops=[];drops=[];ff=0;
  parts=[];tick=0;hist=[];days=[];hl=null;
  routes={Nsoil:0,Nfix:0,Nfun:0,Proot:0,Pfun:0,Kroot:0,Kfun:0,Wroot:0,Wfun:0,Cgross:0,Cresp:0,Cpaid:0,Cgrow:0,Cburn:0,Cshed:0,Cdead:0,leach:0,kleach:0,pfix:0,prel:0,nitr:0,gas:0,drain:0,runoff:0,rain:0,evap:0};
  for(let i=0;i<40;i++)addP('N',30+rnd()*940,G+10+rnd()*(H-G-30));

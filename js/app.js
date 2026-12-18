@@ -93,7 +93,8 @@ function chText(c){const t=c.slice(0,2).map(([k,v])=>k=='fert'?tt('Fertiliser ad
 const runName=(i,ch,cr)=>{let n=i==null||i<0||!PRESETS[i]?tt('Your own settings'):ch&&ch.some(([k])=>k!='fert')?tt('{a}, changed',{a:PRESETS[i][0].replace(/\s*[（(][^（()）]*[)）]\s*$/,'')}):PRESETS[i][0];
  return cr&&cr!='legume'?n+(LANG=='zh'?' · ':' · ')+tt(CROPN[cr]):n};
 const limText=l=>l=='full'?tt('Fully grown'):l=='none'?tt('Growing as fast as it can'):l=='dead'?tt('The plant died'):tt('Limited by {a}',{a:tt(l)});
-function thumb(c){const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(cv,0,0,cv.width,cv.height,0,0,c.width,c.height)}
+// a canvas of no size cannot be copied (the browser throws), so the thumbnail waits until the picture has a size again
+function thumb(c){if(!cv.width||!cv.height)return;const g=c.getContext('2d',{willReadFrequently:true});if(g)g.drawImage(cv,0,0,cv.width,cv.height,0,0,c.width,c.height)}
 /* size at each whole day since planting (from the trend history: 8 points a day), so runs of different ages can be
    compared at the same age: an older run has simply had longer to grow */
 const ageNow=()=>Math.floor(tick/DAYL);
@@ -135,9 +136,11 @@ addEventListener('pagehide',()=>{if(act&&act.res)mission()});
 
 // ---------- sources ----------
 const SRC=[
- ['Smith SE, Read DJ (2008) Mycorrhizal Symbiosis, 3rd edn. Academic Press.',tt('Mycorrhizal fungi, arbuscules, phosphate and water uptake, the sugar trade, and suppression of fungi at high phosphate.')],
+ ['Smith SE, Read DJ (2008) Mycorrhizal Symbiosis, 3rd edn. Academic Press.',tt('Mycorrhizal fungi, arbuscules, phosphate and water uptake, the carbon trade (sugars and fats), and suppression of fungi at high phosphate.')],
  ['Brundrett MC, Tedersoo L (2018) Evolutionary history of mycorrhizal symbioses and global host plant diversity. New Phytologist 220: 1108–1115.',tt('About 70% of land plant species host arbuscular mycorrhizal fungi.')],
  ['Jiang Y et al. (2017) Plants transfer lipids to sustain colonization by mutualistic mycorrhizal and parasitic fungi. Science 356: 1172–1175.',tt('The plant pays its fungus in fats as well as sugar.')],
+ ['Luginbuehl LH et al. (2017) Fatty acids in arbuscular mycorrhizal fungi are synthesized by the host plant. Science 356: 1175–1178.',tt('Mycorrhizal fungi cannot make their own fatty acids, so the plant supplies them.')],
+ ['Udvardi M, Poole PS (2013) Transport and metabolism in legume–rhizobia symbioses. Annual Review of Plant Biology 64: 781–805.',tt('Rhizobia in nodules are paid mainly in organic acids such as malate, made from sugar the plant sends down.')],
  ['Taiz L, Zeiger E, Møller IM, Murphy A (2015) Plant Physiology and Development, 6th edn. Sinauer.',tt('Light response curves, compensation points, sun and shade plants, root anatomy, the Casparian strip and ion transport across membranes.')],
  ['Lambers H, Chapin FS, Pons TL (2008) Plant Physiological Ecology, 2nd edn. Springer.',tt('Light compensation points of crops and shade plants, photoinhibition, carbon spent on roots and exudates.')],
  ['Atkin OK, Tjoelker MG (2003) Thermal acclimation and the dynamic response of plant respiration to temperature. Trends in Plant Science 8: 343–351.',tt('Respiration roughly doubling per 10 °C (Q10 about 2).')],
@@ -185,27 +188,36 @@ $('#src').innerHTML=SRC.map(()=>'<li><b></b><span></span></li>').join('');
 $('#src').querySelectorAll('li').forEach((li,i)=>{li.querySelector('b').textContent=SRC[i][0];li.querySelector('span').textContent=tt('Used for: ')+SRC[i][1]});
 
 // ---------- loop ----------
-function resize(){const w=cv.clientWidth,dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(w*H/W*dpr);sc=cv.width/W;vk=w?Math.max(1,Math.min(2.4,W/w*.55)):1;px=w?Math.max(1,Math.min(3,W/w)):1;dirty=true}
+/* When the phone switches to another app, the page can be laid out at no size for a moment. The picture then keeps
+   its last size rather than shrinking to nothing, and the size is checked again on return. */
+function resize(){const w=cv.clientWidth;if(!w)return;const dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(w*H/W*dpr);sc=cv.width/W;vk=w?Math.max(1,Math.min(2.4,W/w*.55)):1;px=w?Math.max(1,Math.min(3,W/w)):1;dirty=true}
 const ro=new ResizeObserver(resize);ro.observe(cv);
 /* Time, not the screen's refresh rate, sets the pace: 1× is 60 steps a second (a day in 8 seconds) on every phone,
    whether its screen redraws 60, 90 or 120 times a second. vt counts the 60ths of a second since the last frame,
    for the microscope and 3D animations; after a pause in a hidden tab the clock does not try to catch up. */
 let last=0,lastT=0,acc=0,vacc=0,vt=1,vdt=1,lastD=0,dirty=true;
 ['pointerdown','pointermove','pointerup','keydown','input','change','click','wheel'].forEach(e=>addEventListener(e,()=>{dirty=true},{capture:true,passive:true}));
-function loop(now){
+/* One error in a frame must never stop the app: the next frame is always asked for first, so the clock, the
+   picture and the panels carry on. Coming back to the app restarts the frames and checks the picture's size. */
+let rafId=0,loopErr=false;
+const safe=f=>{try{f()}catch(e){if(!loopErr){loopErr=true;console.warn('Root symbiosis lab: one part of a frame failed and was skipped',e)}}};
+function loop(now){rafId=requestAnimationFrame(loop);safe(()=>frame(now))}
+function wake(){if(document.visibilityState==='hidden')return;lastT=0;resize();dirty=true;cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop)}
+addEventListener('pageshow',wake);document.addEventListener('visibilitychange',wake);
+function frame(now){
  const dt=lastT?Math.min(100,Math.max(0,now-lastT)):1000/60;lastT=now;
  vdt=dt*.06;vacc+=vdt;vt=Math.min(3,Math.floor(vacc));vacc-=Math.floor(vacc);
  if(ff>0){const n=Math.min(ff,96);for(let i=0;i<n;i++)step();ff-=n;acc=0}
  else if(S.run){acc+=dt*.06*S.speed;const n=Math.min(24,Math.floor(acc));for(let i=0;i<n;i++)step();acc=Math.min(acc-n,6)}
  else acc=0;
  // while paused, the scene is redrawn only after a tap, key or setting change, while something still fades or falls, or twice a second
- const busy=S.run||ff>0||dirty||pops.length||['myco','rhiz','bact','path'].some(k=>Math.abs(vf[k]-(S[k]?1:0))>.002);
- if(busy||now-lastD>500){draw();if(mVis&&!m3on)mdraw();lastD=now;dirty=false}
- if(mVis&&m3on)run3();
- if(now-last>250){panel();mlive();if(typeof nowRun=='function')nowRun();last=now}
- requestAnimationFrame(loop);
+ const busy=S.run||ff>0||dirty||pops.length||drops.length||['myco','rhiz','bact','path'].some(k=>Math.abs(vf[k]-(S[k]?1:0))>.002);
+ // each part on its own, so a failure in one (the run card's thumbnail, say) never freezes the picture or the panels
+ if(busy||now-lastD>500){lastD=now;dirty=false;safe(draw);if(mVis&&!m3on)safe(mdraw)}
+ if(mVis&&m3on)safe(run3);
+ if(now-last>250){last=now;safe(panel);safe(mlive);if(typeof nowRun=='function')safe(nowRun)}
 }
-reset();syncUI();resize();requestAnimationFrame(loop);
+reset();syncUI();resize();rafId=requestAnimationFrame(loop);
 // the app opens on Living soil grown in like every other scenario, so the first run compares fairly
 preset(0);renderRuns();
 

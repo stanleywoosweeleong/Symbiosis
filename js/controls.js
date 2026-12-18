@@ -3,9 +3,9 @@
    and the quiz. */
 // ---------- panel ----------
 const PARTNERS=[
- {k:'myco',name:tt('Mycorrhizal fungi'),gives:tt('Phosphorus, water, some potassium'),gets:tt('Sugar and fats'),
+ {k:'myco',name:tt('Mycorrhizal fungi'),gives:tt('Phosphorus, water, some potassium'),gets:tt('Carbon: sugars and fats'),
   txt:tt('Fungal threads one fiftieth the width of a root extend the root system many times over, reaching phosphate trapped beyond the depletion zone.'),hk:'hypha'},
- {k:'rhiz',name:tt('Rhizobia'),gives:tt('Nitrogen fixed from air'),gets:tt('Sugar, a protected home'),
+ {k:'rhiz',name:tt('Rhizobia'),gives:tt('Nitrogen fixed from air'),gets:tt('Carbon, mainly as malate, and a protected home'),
   txt:tt('Inside legume nodules these bacteria fix atmospheric nitrogen. It is expensive for the plant, so nodules shrink when soil nitrate is plentiful.'),hk:'nodule'},
  {k:'bact',name:tt('Soil bacteria'),gives:tt('Nitrogen and phosphorus from decay'),gets:tt('Root exudates'),
   txt:tt('Decomposers feeding on root exudates and organic matter release mineral nutrients. More organic matter means a bigger, busier microbial kitchen. Potassium needs no microbes: rain washes it out of dead leaves within days.'),hk:'bact'},
@@ -321,10 +321,15 @@ const FC={N:'#b57cff',A:'#22b8a0',P:'#ff8a1f',K:'#ff4d6d'};
 // a button that would pass it adds nothing and says so. Water does not count, so rain is never held back by fertiliser.
 const FMAX=1000;let fullAt=0,fertN=0;
 const soilNut=()=>{let c=pend.length;for(const p of parts)if(!p.s&&p.t!='W'&&p.t!='S')c++;return c};
-function fert(t,n,now){S.fertUsed=true;for(let i=0;i<n;i++){const x=150+rnd()*680,y=G+4+rnd()*60;
- if(now)parts.push({t,x,y,s:0});else pend.push({t,x,y,at:tick+30+Math.floor(rnd()*40)})}}
+// While the clock runs, granules fall through the simulation and land a moment later (pend). While it is paused the
+// simulation cannot carry them down, so they enter the soil at once and only their picture falls (drops): every tap
+// changes the soil and the nutrient bars straight away, paused or not.
+function fert(t,n,now){S.fertUsed=true;const held=!now&&!S.run&&ff<=0;
+ for(let i=0;i<n;i++){const x=150+rnd()*680,y=G+4+rnd()*60;
+  if(now||held){const p={t,x,y,s:0};parts.push(p);if(held&&!reduce)drops.push({p,f:-Math.round(i*1.2)})}
+  else pend.push({t,x,y,at:tick+30+Math.floor(rnd()*40)})}}
 function spread(k,list){if(soilNut()+list.reduce((a,[,n])=>a+n,0)>FMAX){fullAt=Date.now();fertPop(tt('Soil full'),'#c0453f');msgT=null;panel();return false}
- list.forEach(([t,n])=>fert(t,n));fertN++;fertPop('+'+k,FC[k]);runFert.add(k);return true}
+ list.forEach(([t,n])=>fert(t,n));fertN++;fertPop('+'+k,FC[k]);runFert.add(k);panel();return true}
 function fertPop(txt,c){pops.push({txt,x:CX+130,y:G-30,c,life:90})}
 $('#fertN').onclick=()=>spread('N',[['N',20],['A',20]]);
 $('#fertP').onclick=()=>spread('P',[['P',30]]);
@@ -495,7 +500,7 @@ function panel(){
  if(m!==msgT){$('#msg').textContent=m;msgT=m}
  trend();
 }
-let lkeyH='';
+let lkeyH='',sinkTill=0;
 function lcurve(){
  const c=$('#lrc'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(!w)return;
  if(c.width!=Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
@@ -516,9 +521,10 @@ function lcurve(){
  x.strokeStyle='#3f8f3a';x.lineWidth=2.5;crv(pl,wNow);
  // a dashed red line at every compensation point, where the curve crosses from loss to gain or back
  if(!allLoss){x.setLineDash([4,4]);x.strokeStyle='#c0453f';x.lineWidth=1.5;LZ.flat().filter(I=>I>0&&I<2000).forEach(I=>{x.beginPath();x.moveTo(X(I),T);x.lineTo(X(I),B);x.stroke()});x.setLineDash([])}
- // key: one fixed line each; a line that does not apply now keeps its space but is hidden
+ // key: one line for each thing drawn now; a line that does not apply is left out, so the card has no empty gaps.
+ // The "store is full" line can come and go from one moment to the next, so once shown it stays for at least 4 s.
  const sv=d=>`<svg viewBox="0 0 30 12" aria-hidden="true">${d}</svg>`,me=S.plant=='shade'?tt('Shade plant'):tt('Sun plant'),other=S.plant=='shade'?tt('Sun plant'):tt('Shade plant');
- const I0=ppfd(),pot=netPS(I0,psW()),act0=P&&!P.dead?P.net/(.5+P.bio/18):pot,sink=!!P&&!P.dead&&P.C>=11.99&&pot>0&&act0<pot*.9;
+ const I0=ppfd(),pot=netPS(I0,psW()),act0=P&&!P.dead?P.net/(.5+P.bio/18):pot,sink0=!!P&&!P.dead&&P.C>=11.99&&pot>0&&act0<pot*.9,nowMs=Date.now();if(sink0)sinkTill=nowMs+4000;const sink=sink0||!!P&&!P.dead&&nowMs<sinkTill;
  const kk=[[sv('<path d="M1 6H29" stroke="#3f8f3a" stroke-width="3"/>'),tt('{a}: the most it can make at each light level',{a:me}),1],[sv('<path d="M1 6H29" stroke="#3f8f3a" stroke-width="2.4" stroke-dasharray="2 4" opacity=".7"/>'),tt('{a}, with enough water',{a:me}),dry],
   [sv('<path d="M1 6H29" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 4" opacity=".5"/>'),other,1],
   [sv('<rect x="1" y="1" width="28" height="10" rx="2" fill="rgba(192,69,63,.22)"/><path d="M15 0V12" stroke="#c0453f" stroke-width="1.8" stroke-dasharray="3 3"/>'),!allLoss?lossKey(LZ):ICw!=null?tt('No net gain in any light: the soil is too dry'):ICg!=null?tt('No net gain in any light: the leaves are too pale'):tt('No net gain in any light: too hot for this plant'),1],
@@ -526,7 +532,7 @@ function lcurve(){
   [sv('<path d="M11 2l8 8M19 2l-8 8" stroke="#6d6a5c" stroke-width="2.6" stroke-linecap="round"/>'),tt('Sugar made now: none, the plant has died'),!!P&&P.dead]];
  const kh=kk.map(([g,t,on])=>`<li${on?'':' class="off"'}>${g}<span>${t}</span></li>`).join('');if(kh!==lkeyH){$('#lkey').innerHTML=kh;lkeyH=kh}
  const I=ppfd(),v=netPS(I,psW()),pale=leafQ()<.9;
- $('#ppfd').textContent=tt('{a} µmol photons/m²/s (full sun about 2,000, a cloudy day 300 to 600, under a closed tree canopy 20 to 50): {b}.',{a:Math.round(I).toLocaleString('en-US'),b:v<0?tt('net loss, respiration exceeds photosynthesis'):I<250?tt('small net gain'):tt('net sugar gain')})+(dry?' '+tt('Dry soil: the leaf pores close, so the whole curve drops.'):'')+(pale?' '+tt('Pale leaves: short of iron or magnesium, they hold less chlorophyll, so the whole curve drops.'):'')+(sink?' '+tt('The sugar store is full, so the leaves make only {a}% of this now.',{a:Math.max(0,Math.round(act0/pot*100))}):'')+(P&&P.dead?' '+tt('The plant has died, so its leaves make no sugar now: the curves show what a living plant would make.'):'');
+ $('#ppfd').textContent=tt('{a} µmol photons/m²/s (full sun about 2,000, a cloudy day 300 to 600, under a closed tree canopy 20 to 50): {b}.',{a:Math.round(I).toLocaleString('en-US'),b:v<0?tt('net loss, respiration exceeds photosynthesis'):I<250?tt('small net gain'):tt('net sugar gain')})+(dry?' '+tt('Dry soil: the leaf pores close, so the whole curve drops.'):'')+(pale?' '+tt('Pale leaves: short of iron or magnesium, they hold less chlorophyll, so the whole curve drops.'):'')+(sink0?' '+tt('The sugar store is full, so the leaves make only {a}% of this now.',{a:Math.max(0,Math.round(act0/pot*100))}):'')+(P&&P.dead?' '+tt('The plant has died, so its leaves make no sugar now: the curves show what a living plant would make.'):'');
  // a dead plant makes nothing: the curves stay as a reference for a living plant, and a grey cross on the zero line marks
  // the sugar really made now
  if(P&&P.dead){const cx=X(I),cy=Y(0);x.strokeStyle='#fff';x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(cx-6,cy-6);x.lineTo(cx+6,cy+6);x.moveTo(cx+6,cy-6);x.lineTo(cx-6,cy+6);x.stroke();
@@ -555,8 +561,8 @@ function trend(){
 const QZ=[
  {q:tt('Which nutrient barely moves through soil, so a root can only reach what lies a millimetre or two away?'),o:[tt('Nitrate'),tt('Phosphate'),tt('Potassium'),tt('Water')],a:1,
   w:tt('Phosphate binds tightly to soil particles. Roots empty a thin zone around themselves and must grow, or borrow fungal threads, to reach more.'),d:1},
- {q:tt('What does the plant pay its soil partners with?'),o:[tt('Nitrogen'),tt('Water'),tt('Sugar made by photosynthesis'),tt('Potassium')],a:2,
-  w:tt('Carbon is the plant\'s currency. Up to a fifth of its sugar leaves through the roots to fungi, rhizobia and bacteria.'),d:0},
+ {q:tt('What does the plant pay its soil partners with?'),o:[tt('Nitrogen'),tt('Water'),tt('Carbon from photosynthesis (sugars and fats)'),tt('Potassium')],a:2,
+  w:tt('Carbon is the plant\'s currency. Up to a fifth of the carbon it takes in leaves through the roots: sugars and fats to fungi, organic acids such as malate to rhizobia, and root leakage to bacteria.'),d:0},
  {q:tt('Rhizobia in root nodules turn which gas into ammonium the plant can use?'),o:[tt('Carbon dioxide'),tt('Oxygen'),tt('Nitrogen gas (N₂)'),tt('Methane')],a:2,
   w:tt('Air is almost four fifths nitrogen gas, but plants cannot use it. Rhizobia break its triple bond with the enzyme nitrogenase, at a high sugar cost.'),d:0},
  {q:tt('A farmer spreads a lot of nitrogen fertiliser on a bean field. What happens to the nodules?'),o:[tt('They grow bigger'),tt('The plant forms fewer of them'),tt('Nothing changes'),tt('They start fixing phosphorus')],a:1,
