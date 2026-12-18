@@ -306,7 +306,7 @@ async function suite(run, BASE){
   check('14 paused clock: the granules are seen falling, with +K', await page.evaluate("drops.length > 0 && pops.some(function(o){ return o.txt == '+K'; })"));
   await page.waitForTimeout(1500);
   check('14 the granules finish falling', await page.evaluate('drops.length === 0'));
-  check('14 the nutrient panel still shows its figures', await page.evaluate("[].every.call(document.querySelectorAll('#routes em'), function(e){ return /\d/.test(e.textContent); }) && document.querySelectorAll('#routes em').length === 16"),
+  check('14 the nutrient panel still shows its figures', await page.evaluate("[].every.call(document.querySelectorAll('#routes em'), function(e){ return /[0-9]/.test(e.textContent); }) && document.querySelectorAll('#routes em').length === 16"),
     (await page.evaluate("[].map.call(document.querySelectorAll('#routes em'), function(e){ return e.textContent; }).join(',')")) + ' ' + warns.join(' | '));
   check('14 no part of a frame failed', !warns.length, warns.join(' | '));
 
