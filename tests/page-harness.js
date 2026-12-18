@@ -33,6 +33,9 @@ function open(opt){
       w.scrollTo = function(){};
       w.HTMLElement.prototype.scrollIntoView = function(){};
       w.HTMLCanvasElement.prototype.getContext = function(){ return ctx2d(); };
+      /* jsdom has no canvas pixels: a run card's thumbnail (saved once a run is over 2 s old, so it depends on how fast
+         the test machine is) would otherwise report "not implemented" */
+      w.HTMLCanvasElement.prototype.toDataURL = function(){ return 'data:image/jpeg;base64,'; };
       w.ResizeObserver = function(cb){ this.observe = function(){}; this.disconnect = function(){}; };
       w.IntersectionObserver = function(cb){ this.observe = function(){}; this.disconnect = function(){}; };
       w.matchMedia = function(q){ return { matches: false, media: q, addEventListener: function(){}, addListener: function(){} }; };
