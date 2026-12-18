@@ -42,7 +42,19 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
     for (var g = 0; g < 3; g++){ await cdp.send('HeapProfiler.collectGarbage'); await page.waitForTimeout(150); }
     var h = await cdp.send('Runtime.getHeapUsage'), m = (await cdp.send('Performance.getMetrics')).metrics, M = {};
     m.forEach(function(x){ M[x.name] = x.value; });
-    return Object.assign({ heapMB: +(h.usedSize / 1048576).toFixed(2), listeners: M.JSEventListeners, nodes: M.Nodes }, await page.evaluate(COUNTS));
+    /* every live object of a kind, on the page or cut off from it, as the browser counts them */
+    async function live(proto){
+      var p = await cdp.send('Runtime.evaluate', { expression: proto, objectGroup: 'mem' });
+      if (!p.result.objectId) return null;
+      var a = await cdp.send('Runtime.queryObjects', { prototypeObjectId: p.result.objectId, objectGroup: 'mem' });
+      var c = await cdp.send('Runtime.callFunctionOn', { objectId: a.objects.objectId, functionDeclaration: 'function(){ return this.length; }', returnByValue: true });
+      return c.result.value;
+    }
+    var L = { canvasEls: await live('HTMLCanvasElement.prototype'), imgEls: await live('HTMLImageElement.prototype'),
+      shapes3: await live('window.THREE ? THREE.BufferGeometry.prototype : undefined'), objects3: await live('window.THREE ? THREE.Object3D.prototype : undefined'),
+      textures3: await live('window.THREE ? THREE.Texture.prototype : undefined'), materials3: await live('window.THREE ? THREE.Material.prototype : undefined') };
+    await cdp.send('Runtime.releaseObjectGroup', { objectGroup: 'mem' });
+    return Object.assign(L, { heapMB: +(h.usedSize / 1048576).toFixed(2), listeners: M.JSEventListeners, nodes: M.Nodes }, await page.evaluate(COUNTS));
   }
   async function frames(ms){ await page.waitForTimeout(ms); }
   async function round(){
@@ -106,14 +118,20 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
   var S0 = await sample(), rows = [S0], snapA, domA;
   console.log('start  ' + JSON.stringify(S0));
   for (var q = 1; q <= ROUNDS; q++){ await round(); var x = await sample(); rows.push(x); console.log('round ' + q + ' ' + JSON.stringify(x)); if (q === 2){ snapA = await snap(); domA = await domKinds(); } }
-  if (process.env.MEMDIAG || rows[ROUNDS].heapMB - rows[2].heapMB > 1){ var snapB = await snap(), domB = await domKinds();
+  if (process.env.MEMDIAG || rows[ROUNDS].heapMB - rows[2].heapMB > 2){ var snapB = await snap(), domB = await domKinds();
     console.log('grew since round 2 (kind, count, bytes):'); diff(snapA.agg, snapB.agg, true).forEach(function(r){ console.log('  ' + r.join('  ')); });
     why(snapB, snapA, ['HTMLCanvasElement', 'CanvasRenderingContext2D', 'mn', 'Float32Array']);
     console.log('page elements added since round 2:'); diff(domA, domB, false).forEach(function(r){ console.log('  ' + r.join('  ')); }); }
 
   /* judge from round 2 on, after the one-time costs (3D library, its shaders, first pictures) */
-  var a = rows[2], b = rows[ROUNDS], per = (b.heapMB - a.heapMB) / (ROUNDS - 2);
-  check('heap levels off: ' + a.heapMB + ' MB after round 2, ' + b.heapMB + ' MB after round ' + ROUNDS, per < 0.25 && b.heapMB < a.heapMB * 1.15, per.toFixed(3) + ' MB per round');
+  var a = rows[2], b = rows[ROUNDS], low = function(k){ return Math.min(rows[ROUNDS][k], rows[ROUNDS - 1][k], rows[ROUNDS - 2][k]); };
+  /* the heap also holds the browser's own compiled code and timing records, which wander by about a megabyte,
+     so it gets a loose limit; the exact object counts below are what catch a leak */
+  check('heap levels off: ' + a.heapMB + ' MB after round 2, ' + low('heapMB') + ' MB at the lowest of the last three rounds', low('heapMB') <= a.heapMB + 1.5);
+  check('no drawing surfaces pile up, on the page or cut off from it', low('canvasEls') <= a.canvasEls + 2, a.canvasEls + ' -> ' + low('canvasEls'));
+  check('no run pictures pile up', low('imgEls') <= a.imgEls + 2, a.imgEls + ' -> ' + low('imgEls'));
+  check('no old 3D objects, shapes, materials or pictures stay in memory', low('objects3') <= a.objects3 + 15 && low('shapes3') <= a.shapes3 + 10 && low('materials3') <= a.materials3 + 10 && low('textures3') <= a.textures3 + 3,
+    ['objects3', 'shapes3', 'materials3', 'textures3'].map(function(k){ return k + ' ' + a[k] + ' -> ' + low(k); }).join(', '));
   check('event listeners stay the same', b.listeners <= a.listeners + 2, a.listeners + ' -> ' + b.listeners);
   /* the browser frees removed page elements in its own time, so the lowest of the last three rounds is used */
   var nl = Math.min(rows[ROUNDS].nodes, rows[ROUNDS - 1].nodes, rows[ROUNDS - 2].nodes);
