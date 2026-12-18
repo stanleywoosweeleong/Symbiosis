@@ -28,7 +28,8 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'symbiosis-mem-'));
   var ctx = await pw.chromium.launchPersistentContext(dir, (function(){ var d = Object.assign({}, pw.devices['Pixel 7'] || pw.devices['Pixel 5']); delete d.defaultBrowserType; return d; })());
   var page = ctx.pages()[0] || await ctx.newPage();
-  var errs = []; page.on('pageerror', function(e){ errs.push(e.message); });
+  var errs = [], cons = {}; page.on('pageerror', function(e){ errs.push(e.message); });
+  page.on('console', function(m){ var k = m.type() + ': ' + m.text().slice(0, 120); cons[k] = (cons[k] || 0) + 1; });
   var cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
   await page.goto(BASE); await page.waitForTimeout(800);
@@ -58,7 +59,7 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
     await page.evaluate(function(){ document.querySelector('#micro').scrollIntoView({ block: 'center' }); });
     for (var s = 0; s < MS.length; s++){ await page.evaluate(function(k){ openMicro(k); }, MS[s]); await frames(300); }
     await page.click('#m3d');
-    await page.waitForFunction(function(){ return window.THREE && typeof T3 !== 'undefined' && T3 && T3.g; }, null, { timeout: 20000 });
+    await page.waitForFunction(function(){ return !!(window.THREE && typeof T3 !== 'undefined' && T3 && T3.g); }, null, { timeout: 20000 });
     for (s = 0; s < MS.length; s++){ await page.evaluate(function(k){ openMicro(k); }, MS[s]); await frames(400); }
     await page.click('#m3d'); await frames(200);
     /* 5. leave the app and come back three times, as when switching to WhatsApp */
@@ -120,6 +121,7 @@ var COUNTS = "(function(){ var r = { parts: parts.length, pops: pops.length, dro
   check('3D scene objects stay the same', b.obj3 <= a.obj3 * 1.1 + 10, a.obj3 + ' -> ' + b.obj3);
   check('simulation lists stay bounded', b.hist <= 240 && b.days <= 60 && b.runs <= 3 && b.parts < 3000 && b.pops <= 120, JSON.stringify({ hist: b.hist, days: b.days, runs: b.runs, parts: b.parts, pops: b.pops }));
   check('no page errors', !errs.length, errs.join(' | '));
+  check('nothing written to the console (a logged object stays in memory)', !Object.keys(cons).length, Object.keys(cons).map(function(k){ return cons[k] + 'x ' + k; }).join(' | '));
   await ctx.close(); server.close();
   console.log((n - fails) + '/' + n + ' memory checks passed');
   process.exit(fails ? 1 : 0);
