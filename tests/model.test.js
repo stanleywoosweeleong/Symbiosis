@@ -775,6 +775,23 @@ check('for any root viability from all alive to all dead, that share of the piec
 DZ.P.rv = .5; var ls50 = liveShare(DZ), half = 0, NZ = DZ.nodes();
 check('a seedling\'s shallow roots die too: with half the root system dead, half the pieces are drawn dead', Math.abs(ls50.s - .5) <= 1 / ls50.n, ls50.a + '/' + ls50.n);
 
+/* 49. launch check: in Living soil the plant keeps paying its fungi while it grows fast, so phosphate never runs out
+   (growth used to spend the partners' sugar, the fungi died back for a day and the leaves turned purple around day 4) */
+var lp = open(), LM = lp.M, minMy = 1, minPs = 1, unpaid = 0, overBudget = 0;
+LM.preset(0); LM.drainFF();
+for (var k = 0; k < 8 * LM.DAYL && LM.P.bio < 99.5; k++){
+  var paid0 = LM.routes.Cpaid; LM.step();
+  if (LM.routes.Cpaid <= paid0) unpaid++;
+  if (LM.P.alloc > LM.P.C + 1e-9) overBudget++;
+  minMy = Math.min(minMy, LM.lv.myco); minPs = Math.min(minPs, LM.limA.phosphorus == null ? 1 : LM.limA.phosphorus);
+}
+check('Living soil: the fungi are paid every step while the plant grows', unpaid === 0, unpaid + ' unpaid steps');
+check('Living soil: the fungi stay well established (no die-back while the plant grows fast)', minMy > .9, minMy);
+check('Living soil: phosphorus never holds growth back, so the leaves stay green', minPs > .95, minPs);
+check('the partner budget is never more than the sugar in store', overBudget === 0, overBudget);
+LM.preset(byName(/^Soil without partners/)); LM.drainFF(); days(LM, 1);
+check('Soil without partners is still held back by phosphorus (short, purple plant)', LM.limA.phosphorus < .5 && LM.P.bio < 50, LM.limA.phosphorus + ' ' + LM.P.bio);
+
 /* 43. the whole state, now with the soil water, organic matter, averaged limits, locked phosphate, the crop and pending fertiliser */
 check('the full state lists the new parts of the model', ['omF=', 'soilW=', 'pondW=', 'limA=', 'pFix=', 'crop=', 'pend=['].every(function(k){ return M.state().indexOf(k) >= 0; }), M.state().slice(0, 200));
 console.log((n - fails) + '/' + n + ' checks passed');

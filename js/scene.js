@@ -188,8 +188,12 @@ function drawPops(){
    legume (long bean): trifoliate leaves, lilac pea flowers, long hanging pods; durian: woody stem, narrow leaves, dark green
    above and coppery below; oil palm seedling: pinnate fronds fanning from the base, no trunk yet; chilli: forked stem,
    oval leaves, small white flowers, hanging fruits that ripen from green to red. */
+/* The nutrient colours follow the same growth-sum shares as the bars (limA, averaged over the last few hours): leaves show
+   a shortage only when that nutrient has been holding growth back, as real deficiency colours do, not every time a store
+   dips between two deliveries. */
 function drawPlant(t){
- const f=suff(),top=stemTop(),dead=P.dead,droop=dead?1:1-f.w,cr=S.crop||'legume';
+ const f0=suff(),sh=k=>limA[k]==null?1:limA[k],f={w:f0.w,n:sh('nitrogen'),p:sh('phosphorus'),k:sh('potassium')};
+ const top=stemTop(),dead=P.dead,droop=dead?1:1-f.w,cr=S.crop||'legume';
  const sway=reduce?0:Math.sin(t*.02)*2;
  const pt=s=>({x:CX+sway*s*s+droop*42*s*s*s,y:G-(G-top)*s+droop*30*s*s*s});
  const col=age=>{let h=110,l=S.plant=='shade'?28:36,sat=55;

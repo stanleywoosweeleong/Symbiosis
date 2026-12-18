@@ -18,8 +18,8 @@
    7. A challenge is judged inside step(), a broken rule before a win, and a win is saved even if the run then stops.
    8. A starved plant dies at size 2 and step() then does nothing until Replant.
    9. Every unit of sugar is accounted for: store change = made - respired - paid - grown + body burned (routes.C*);
-      partners are paid only from a budget of a fifth of the sugar made (P.alloc), and sugar the full store cannot
-      hold is dropped before P.net is reported.
+      partners are paid only from a budget of a fifth of the sugar made (P.alloc), which growth cannot spend, and sugar
+      the full store cannot hold is dropped before P.net is reported.
   10. Organic matter is a reserve (omF) that each nutrient parcel set free uses up; the organic matter slider refills it.
   11. Fertiliser burn follows salt per unit of soil water (saltC), so the same fertiliser burns more in dry soil.
   12. Phosphate left free in the soil is slowly fixed onto soil minerals (faster in acid or alkaline soil and in clay),
@@ -154,7 +154,8 @@ let P,parts,lv,tick,routes,hist,days,hl,msgT,limA={},omF=1,soilW=0,pondW=0,pFix=
 let rootBot=0,deepN=0,vf={myco:1,rhiz:1,bact:1,path:0},pend=[],pops=[],drops=[],ff=0; // ff: steps still to fast-forward after a scenario opens
 function reset(){
  // alloc starts at .5: sugar the seedling brings from its seed, set aside for its first partners, not sugar made in the run
- P={bio:16,C:4,N:4,Ph:1,K:3,Wt:10,rd:.35,fe:1,mg:1,net:0,alloc:.5,rv:1,deadBy:''};S.fertUsed=false;limA={};omF=1;pFix=0;pondW=0;upCap=0;wlR=0;
+ // Ph starts at 1.5: seeds store phosphorus (as phytate) that feeds the seedling until its roots and fungi bring in more
+ P={bio:16,C:4,N:4,Ph:1.5,K:3,Wt:10,rd:.35,fe:1,mg:1,net:0,alloc:.5,rv:1,deadBy:''};S.fertUsed=false;limA={};omF=1;pFix=0;pondW=0;upCap=0;wlR=0;
  lv={myco:S.myco?.45:0,rhiz:S.rhiz?.4:0,bact:S.bact?.5:0,path:0,anox:0};vf={myco:+S.myco,rhiz:+S.rhiz,bact:+S.bact,path:+S.path};pend=[];pops=[];drops=[];ff=0;
  parts=[];tick=0;hist=[];days=[];hl=null;
  routes={Nsoil:0,Nfix:0,Nfun:0,Proot:0,Pfun:0,Kroot:0,Kfun:0,Wroot:0,Wfun:0,Cgross:0,Cresp:0,Cpaid:0,Cgrow:0,Cburn:0,Cshed:0,Cdead:0,leach:0,kleach:0,pfix:0,prel:0,nitr:0,gas:0,drain:0,runoff:0,rain:0,evap:0};
@@ -353,7 +354,8 @@ function growthCalc(f=suff()){
  // a thirsty plant cannot swell new cells, even with sugar to spare, and with no water left at all it does not grow
  const m={leaf:.2+.8*fm,'acid soil':S.ph<5?.5:S.ph<5.5?.8:1,'root damage':1-.65*Math.max(lv.path,lv.anox,1-P.rv),'fertiliser burn':1-.55*burnF(),waterlogging:cl(1-.7*wlR*ct.ws,.05,1),water:(.15+.85*f.w)*cl(f.w/.15)};
  let rate=f.gp;for(const k in m)rate*=m[k];
- const c={sugar:P.C/2,nitrogen:P.N/.6,phosphorus:P.Ph/.25,potassium:P.K/(.4*ct.kd),size:Math.max(0,P.cap-P.bio)};
+ // sugar set aside for the partners (P.alloc) is not the plant's to grow with: growth spends only what is left over
+ const c={sugar:Math.max(0,P.C-P.alloc)/2,nitrogen:P.N/.6,phosphorus:P.Ph/.25,potassium:P.K/(.4*ct.kd),size:Math.max(0,P.cap-P.bio)};
  // a store holds growth back only when it has less than the conditions would let the plant use, so it is measured against rate
  const share={};for(const k in m)share[k]=m[k];for(const k in c)share[k]=rate>0?cl(c[k]/rate):1;
  return{g:Math.min(rate,c.sugar,c.nitrogen,c.phosphorus,c.potassium,c.size),share}}
@@ -381,6 +383,12 @@ function step(){
  // the plant sets aside a fifth of the sugar its leaves make for its partners (alloc) and pays them from that, day or night
  const pay=Math.min(tot,P.alloc,P.C);P.C-=pay;P.alloc-=pay;routes.Cpaid+=pay;
  const fr=tot?pay/tot:0;
+ /* the partner budget: a fifth of the sugar the leaves make goes into it before the plant grows, and growth cannot spend it
+    (growthCalc). It holds at most half a day of what the partners are owed now, enough to keep paying them through a night;
+    sugar beyond that stays free for growth. Without this, a fast-growing plant spent every unit on growth, its fungi went
+    unpaid for a day and died back, and phosphate stopped coming: a brief, false phosphorus starvation even in Living soil.
+    Plants keep feeding their fungi through such spells (they send them more carbon, not less, when phosphate runs low). */
+ P.alloc=Math.min(P.C,P.alloc+.2*gross,tot*DAYL/2);
  // plenty of soluble phosphate: the plant all but stops feeding its fungus; plenty of nitrate: it stops feeding nodules;
  // nodules also need iron (leghaemoglobin, nitrogenase), so alkaline soil that locks iron up cuts nodulation
  const capM=soilP>60?.12:1, capR=(soilN>90?.12:1)*(S.ph<5.5?cl(S.ph-4.6,.1,1):1)*(S.ph>7.5?cl(1-(S.ph-7.5)*.9,.2,1):1);
@@ -420,7 +428,8 @@ function step(){
  // a full sugar store slows the leaves down (sink limitation): sugar with nowhere to go is not made, so it is not counted as made,
  // and the plant's net gain and its partners' share are worked out from what was really made
  let made=gross;if(P.C>12){made-=P.C-12;routes.Cgross-=P.C-12;P.C=12}
- P.net=made-resp;P.alloc=Math.min(P.C,P.alloc+.2*made);
+ // sugar the full store could not hold was never made, so its fifth comes back out of the partner budget
+ P.net=made-resp;if(made<gross)P.alloc=Math.max(0,P.alloc-.2*(gross-made));P.alloc=Math.min(P.C,P.alloc);
  P.rd=cl((.12+P.bio/70)*(1-.35*cl((soilN-80)/40)),0,1); // rich nitrogen: less root per shoot
  // inputs
  /* rain soaks in while the soil has empty pores; on soil whose every pore is full it stands on the surface (pondW),
@@ -508,7 +517,8 @@ function step(){
     }else{
      if(!rootAlive(o.h.a))continue;
      const q=o.h.pts[o.j],d=Math.hypot(q.x-p.x,q.y-p.y);
-     const pr={N:.012,A:.03,P:.1,K:.025,W:.03}[p.t]*phM[p.t]*(wLocal(p.y)>=SATL?.5:1)*(rootSt(o.h.a)==1?AIRLOW:1)*(p.t=='W'?wAv(p.y,.5):wNu(p.y,1));
+     // fungal threads are the plant's best phosphate gatherers: per length they take it up several times faster than roots
+     const pr={N:.012,A:.03,P:.14,K:.025,W:.03}[p.t]*phM[p.t]*(wLocal(p.y)>=SATL?.5:1)*(rootSt(o.h.a)==1?AIRLOW:1)*(p.t=='W'?wAv(p.y,.5):wNu(p.y,1));
      if(d<10&&upCap>=1&&rnd()<pr*r){upCap--;upUsed++;const path=o.h.pts.slice(0,o.j+1).reverse().concat(chain(o.h.a));toPlant(p,path,'fun');inT[p.t=='A'?'N':p.t]++;done=true;break}
     }
    }
