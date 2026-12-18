@@ -158,15 +158,15 @@ function gran(t,x,y,pz){
  if(t=='A')ctx.roundRect(-3.4,-3.4,6.8,6.8,2);else if(t=='K'){ctx.moveTo(0,-4);ctx.lineTo(4,3);ctx.lineTo(-4,3);ctx.closePath()}
  else if(t=='N'){ctx.moveTo(0,-4);ctx.lineTo(4,0);ctx.lineTo(0,4);ctx.lineTo(-4,0);ctx.closePath()}else ctx.arc(0,0,3.4,0,7);
  ctx.fill();ctx.stroke();ctx.restore()}
-const DROPF=34; // frames a paused-clock granule takes to fall from the top of the picture to its spot in the soil
+const DROPMS=560; // time a paused-clock granule takes to fall from the top of the picture to its spot in the soil (by the clock, so the same on any phone)
 function drawFert(){
  if(reduce){drops.length=0;return}
- const pz=1.7+(vk-1)*.6;
+ const pz=1.7+(vk-1)*.6,now=performance.now();
  for(const d of pend){const y=G-(d.at-tick-(S.run?Math.min(1,acc):0))*9;if(y<0||y>G)continue;gran(d.t,d.x,y,pz)}
  // falling like a dropped grain: slow at first, faster near the ground; a ring where every third one lands
- for(let k=drops.length-1;k>=0;k--){const d=drops[k],p=d.p;d.f++;if(d.f<0)continue;
-  if(d.f>=DROPF){drops.splice(k,1);if(k%3==0&&pops.length<80)pops.push({ring:1,x:p.x,y:G,c:FC[p.t],life:22});continue}
-  const e=(d.f/DROPF)**2,y=-8+(p.y+8)*e;gran(p.t,p.x,y,y>G?pz*(1-.3*(y-G)/(p.y-G+1)):pz)}
+ for(let k=drops.length-1;k>=0;k--){const d=drops[k],p=d.p,f=(now-d.at)/DROPMS;if(f<0)continue;
+  if(f>=1){drops.splice(k,1);if(k%3==0&&pops.length<80)pops.push({ring:1,x:p.x,y:G,c:FC[p.t],life:22});continue}
+  const y=-8+(p.y+8)*f*f;gran(p.t,p.x,y,y>G?pz*(1-.3*(y-G)/(p.y-G+1)):pz)}
 }
 function drawPops(){
  for(let k=pops.length-1;k>=0;k--){const o=pops[k];if(--o.life<=0){pops.splice(k,1);continue}

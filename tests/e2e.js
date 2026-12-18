@@ -14,7 +14,7 @@
     9 sharing and install steps        10 broken saved data
    11 the scenario wheel: fits beside the picture at every width, language and text size; a drag turns it
       without scrolling the page; a tap steps one
-   13 leaving the app and coming back: the clock, picture, nutrient panel and fertiliser buttons still work
+   14 leaving the app and coming back: the clock, picture, nutrient panel and fertiliser buttons still work
    On the iPhone run, "no network" means the server stops answering, because WebKit under
    Playwright refuses every page load in its own offline mode. */
 var http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
@@ -55,7 +55,7 @@ async function suite(run, BASE){
   var engine = pw[run.engine];
   var ctx = await engine.launchPersistentContext(dir, run.opts);
   var page = ctx.pages()[0] || await ctx.newPage();
-  var errs = []; page.on('pageerror', function(e){ errs.push(e.message); });
+  var errs = [], warns = []; page.on('pageerror', function(e){ errs.push(e.message); }); page.on('console', function(m){ if (/failed and was skipped/.test(m.text())) warns.push(m.text()); });
   async function savedIndexHas(tag){
     return page.evaluate(function(a){ return caches.open(a[0]).then(function(c){ return c.match('./index.html'); })
       .then(function(r){ return r ? r.text() : ''; }).then(function(s){ return s.indexOf(a[1]) >= 0; }); }, [CACHE, tag]);
@@ -284,7 +284,7 @@ async function suite(run, BASE){
     await page.click('#instX');
   }
 
-  /* 13. leaving the app and coming back (as when the phone switches to WhatsApp): the page can lose its size
+  /* 14. leaving the app and coming back (as when the phone switches to WhatsApp): the page can lose its size
      for a moment, and the clock, the picture, the nutrient panel and the fertiliser buttons must all still work after */
   await page.evaluate(function(){ document.querySelector('#scene').scrollIntoView({ block: 'center' }); if (!S.run) document.querySelector('#play').click(); });
   await page.waitForTimeout(600);
@@ -295,18 +295,20 @@ async function suite(run, BASE){
   await page.evaluate(function(){ document.querySelector('#scene').style.display = ''; dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     document.dispatchEvent(new Event('visibilitychange')); });
   await page.waitForTimeout(1200);
-  check('13 back in the app: no page errors', errs.length === e12, errs.slice(e12).join(' | '));
+  check('14 back in the app: no page errors', errs.length === e12, errs.slice(e12).join(' | '));
   var t12 = await page.evaluate('tick'); await page.waitForTimeout(1000);
-  check('13 back in the app: the clock still runs', (await page.evaluate('tick')) > t12, t12);
-  check('13 back in the app: the picture has its size again', await page.evaluate('cv.width > 0 && cv.height > 0'));
+  check('14 back in the app: the clock still runs', (await page.evaluate('tick')) > t12, t12);
+  check('14 back in the app: the picture has its size again', await page.evaluate('cv.width > 0 && cv.height > 0'));
   await page.click('#play');
   var k12 = await page.evaluate("parts.filter(function(q){ return q.t == 'K' && !q.s; }).length");
   await page.click('#fertK');
-  check('13 paused clock: a +K tap puts potassium in the soil at once', (await page.evaluate("parts.filter(function(q){ return q.t == 'K' && !q.s; }).length")) === k12 + 30, k12);
-  check('13 paused clock: the granules are seen falling, with +K', await page.evaluate("drops.length > 0 && pops.some(function(o){ return o.txt == '+K'; })"));
+  check('14 paused clock: a +K tap puts potassium in the soil at once', (await page.evaluate("parts.filter(function(q){ return q.t == 'K' && !q.s; }).length")) === k12 + 30, k12);
+  check('14 paused clock: the granules are seen falling, with +K', await page.evaluate("drops.length > 0 && pops.some(function(o){ return o.txt == '+K'; })"));
   await page.waitForTimeout(1500);
-  check('13 the granules finish falling', await page.evaluate('drops.length === 0'));
-  check('13 the nutrient panel still shows its figures', await page.evaluate("[].every.call(document.querySelectorAll('#routes em'), function(e){ return /\d/.test(e.textContent); }) && document.querySelectorAll('#routes em').length === 16"));
+  check('14 the granules finish falling', await page.evaluate('drops.length === 0'));
+  check('14 the nutrient panel still shows its figures', await page.evaluate("[].every.call(document.querySelectorAll('#routes em'), function(e){ return /\d/.test(e.textContent); }) && document.querySelectorAll('#routes em').length === 16"),
+    (await page.evaluate("[].map.call(document.querySelectorAll('#routes em'), function(e){ return e.textContent; }).join(',')")) + ' ' + warns.join(' | '));
+  check('14 no part of a frame failed', !warns.length, warns.join(' | '));
 
   /* 2. reopen with no network */
   var ctl = await page.evaluate(function(){ return !!navigator.serviceWorker.controller; });

@@ -326,7 +326,7 @@ const soilNut=()=>{let c=pend.length;for(const p of parts)if(!p.s&&p.t!='W'&&p.t
 // changes the soil and the nutrient bars straight away, paused or not.
 function fert(t,n,now){S.fertUsed=true;const held=!now&&!S.run&&ff<=0;
  for(let i=0;i<n;i++){const x=150+rnd()*680,y=G+4+rnd()*60;
-  if(now||held){const p={t,x,y,s:0};parts.push(p);if(held&&!reduce)drops.push({p,f:-Math.round(i*1.2)})}
+  if(now||held){const p={t,x,y,s:0};parts.push(p);if(held&&!reduce)drops.push({p,at:performance.now()+i*20})}
   else pend.push({t,x,y,at:tick+30+Math.floor(rnd()*40)})}}
 function spread(k,list){if(soilNut()+list.reduce((a,[,n])=>a+n,0)>FMAX){fullAt=Date.now();fertPop(tt('Soil full'),'#c0453f');msgT=null;panel();return false}
  list.forEach(([t,n])=>fert(t,n));fertN++;fertPop('+'+k,FC[k]);runFert.add(k);panel();return true}
