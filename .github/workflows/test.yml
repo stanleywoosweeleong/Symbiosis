@@ -6,19 +6,41 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Three jobs side by side: the model test alone takes 20 to 40 minutes on a shared runner,
+# so it no longer shares one time limit with the phone checks.
 jobs:
   test:
+    name: Translations, offline copy, page checks
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - name: Translations, offline copy, page checks
-        run: npm test
+      - run: node tests/i18n.test.js && node tests/sw.test.js && node tests/ui.test.js
+  model:
+    name: Simulation model checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node tests/model.test.js
+  phones:
+    name: Phone checks (Android Chromium, iPhone WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
       - name: Install headless Chromium and WebKit
         run: npx playwright install --with-deps chromium webkit
-      - name: Phone checks (Android Chromium, iPhone WebKit)
-        run: npm run test:browser
+      - run: npm run test:browser
