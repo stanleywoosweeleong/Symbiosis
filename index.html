@@ -747,7 +747,7 @@ let soilN=0,soilP=0,soilK=0,soilA=0; // soilN is all mineral nitrogen (nitrate p
 const DAYL=480;
 // the most each store holds; SK names the store for each kind of particle
 const CAP={N:14,P:7,K:10,W:22},SK={N:'N',P:'Ph',K:'K',W:'Wt'};
-const TEX={sand:{w:1.8,n:1.6,k:2,a:1.5,kw:.0008,wl:.85,c:['#6b4e2e','#8a6a44','#a88a5e']},loam:{w:1,n:1,k:1,a:1,kw:.004,wl:.6,c:['#3a2213','#4f3220','#6b4a31']},clay:{w:.5,n:.6,k:.4,a:.3,kw:.007,wl:.45,c:['#3b1e14','#55301f','#734331']}};
+const TEX={sand:{w:1.8,n:1.6,k:2,a:1.5,kw:.0008,wl:.85,c:['#6b4e2e','#8a6a44','#a88a5e']},loam:{w:1,n:1,k:1,a:1,kw:.004,wl:.7,c:['#3a2213','#4f3220','#6b4a31']},clay:{w:.5,n:.6,k:.4,a:.3,kw:.007,wl:.45,c:['#3b1e14','#55301f','#734331']}};
 const TX=()=>TEX[S.tex]||TEX.loam;
 const q10=()=>2**((S.temp-20)/10);
 const mtF=()=>cl(q10(),0,3)*(S.temp<5?.25:1);

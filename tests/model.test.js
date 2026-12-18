@@ -315,6 +315,8 @@ p = open(); M = p.M;
 function limAfter(i, d){ M.preset(i); M.drainFF(); days(M, d); M.panel(); return M.limits().sort(function(a, b){ return a[1] - b[1]; })[0][0]; }
 var byName = function(re){ return M.PRESETS.findIndex(function(x){ return re.test(x[0]); }); };
 check('Downpour is held back by waterlogging', limAfter(byName(/^Downpour/), 5) === 'waterlogging');
+var dp = M.P.bio; limAfter(byName(/^Waterlogged clay/), 5);
+check('loam drains better than clay, so Downpour grows more than Waterlogged clay', dp > M.P.bio + 3, dp + ' ' + M.P.bio);
 check('Acid soil is held back by the acid', limAfter(byName(/^Acid soil/), 5) === 'acid soil');
 check('Heatwave is held back by temperature', limAfter(byName(/^Heatwave/), 5) === 'temperature');
 check('the line under the size says so', /temperature/.test(p.d.querySelector('#limit').textContent), p.d.querySelector('#limit').textContent);
