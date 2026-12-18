@@ -71,7 +71,7 @@ function boot(opt){
                matchAll: function(){ var list = [{ postMessage: function(m){ msgs.push(m); } }]; return Promise.resolve(opt.clients ? list.concat(opt.clients()) : list); } }
   };
   var ctx = { self: self, caches: caches, fetch: net.fetch, Response: Response, URL: URL, TextDecoder: TextDecoder,
-              AbortController: AbortController, setTimeout: setTimeout, clearTimeout: clearTimeout, console: console };
+              AbortController: AbortController, crypto: opt.noCrypto ? undefined : globalThis.crypto, setTimeout: setTimeout, clearTimeout: clearTimeout, console: console };
   vm.createContext(ctx); vm.runInContext(SRC, ctx);
   function fire(type, extra){
     var waits = [], responded = null;

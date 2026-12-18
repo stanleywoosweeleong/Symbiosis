@@ -37,7 +37,7 @@
       Waterlogging follows full pores where the roots are (wlR), so it lasts after rain until the soil drains. A new
       soil type keeps only the water its pores hold (fitPores). Every parcel of rain is counted: in the soil, on the
       surface, taken up, drained, run off or evaporated (routes.rain, routes.evap).
-  14. Roots left without air die back (P.rv). They regrow slowly once the soil drains, but a plant whose roots all drown
+  14. Roots left without air die back (P.rv, the share of root pieces alive, exactly: rootCut). They regrow slowly once the soil drains, but a plant whose roots all drown
       dies (P.deadBy 'roots'), sooner in crops hurt more by wet soil. A starved plant dies with P.deadBy 'sugar'.
       The deepest roots die first (rootU). Every root piece has one state, rootSt(): dead, alive but short of air in a
       saturated layer, or working; uptake, nodules and the drawing all read that same state, and root rot and
@@ -215,9 +215,15 @@ const wAv=(y,k)=>{const t=TX(),wp=t.wp*k;return cl((wLocal(y)-wp)/(t.fc-wp))};
 // reach the root. Fungal threads span air gaps and thin films (e = 1), so they keep supplying a drier soil for longer.
 const wNu=(y,e)=>cl(wLocal(y)/TX().fc)**e;
 // which pieces of root are still alive: each has its own fixed place in line (rootU), deeper pieces first in line to die,
-// since waterlogged soil fills from the bottom up and the deepest roots go longest without air; the first share rv of the
-// line lives. The same pieces absorb in the model and are drawn alive in the picture
-const rootU=i=>.7*cl((nodes[i].y-G)/(H-G))+.3*((((i+1)*2654435761)>>>0)%997/997),rootAlive=i=>rootU(i)<P.rv;
+// since waterlogged soil fills from the bottom up and the deepest roots go longest without air. P.rv is the share of the
+// root pieces the plant has now that are alive, counted literally: the pieces are put in their line and the first
+// round(rv × count) of them live (rootCut is the place in line of the last living one). So with rv .685 and 205 pieces,
+// 140 are alive, and the same 140 absorb in the model and are drawn alive in the picture
+const rootU=i=>.7*cl((nodes[i].y-G)/(H-G))+.3*((((i+1)*2654435761)>>>0)%997/997);
+let cutKey='',cutRef=null,cutU=1;
+function rootCut(){const k=P.rv+':'+visN.length;if(k!==cutKey||cutRef!==visN){cutKey=k;cutRef=visN;const us=visN.map(rootU).sort((a,b)=>a-b),n=Math.round(cl(P.rv)*us.length);
+ cutU=P.rv>=1?Infinity:n?us[n-1]:-1}return cutU}
+const rootAlive=i=>rootU(i)<=rootCut();
 /* how short of air each soil layer is: none until about 65% of its pores hold water, complete when 95% do */
 const wlAt=y=>cl((wLocal(y)-.65)/.3);
 /* one state for each piece of root, used alike by uptake, nodules, the plant's waterlogging and the drawing: 0 dead,
@@ -383,7 +389,7 @@ function step(){
  lv.path+=(rotT()-lv.path)*.006;
  // roots left without oxygen for days die back (about two days to set in); after drainage new roots take about a week to regrow
  {const ws=CT().ws,t=cl(wlR*ws);lv.anox+=(t-lv.anox)*(t>lv.anox?.0012*ws:.0004)
-  /* days on end without air kill roots for good (rv, the share of the root system still alive): damage builds once more
+  /* days on end without air kill roots for good (rv, the share of the plant's root pieces still alive; see rootCut): damage builds once more
      than half the roots lack air, faster in crops that cope badly with wet soil (durian, chilli) and slower in oil palm.
      Roots grow back slowly once the soil drains, but a root system more than 60% dead cannot recover, and with every
      root dead the plant dies. Illustrative rates: a legume seedling lasts about two to three weeks in soaked soil,

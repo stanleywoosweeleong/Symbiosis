@@ -11,8 +11,17 @@ var PNG_SIG = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
 function png(tag){ return Buffer.concat([PNG_SIG, Buffer.from(tag)]); }
 function newIndex(tag){ return Buffer.from(INDEX.toString('utf8').replace(/<\/html>\s*$/, '<!-- ' + tag + ' -->\n</html>\n')); }
 var SCRIPTS = ['js/i18n.js', 'js/engine.js', 'js/scene.js', 'js/controls.js', 'js/microscope.js', 'js/app.js'];
-var SHELL_FILES = ['index.html'].concat(SCRIPTS, ['manifest.webmanifest', 'icons/root-symbiosis-icon.svg', 'icons/root-symbiosis-favicon-64.png', 'icons/root-symbiosis-icon-192.png', 'icons/root-symbiosis-icon-512.png',
+var SHELL_FILES = ['index.html'].concat(['manifest.webmanifest', 'icons/root-symbiosis-icon.svg', 'icons/root-symbiosis-favicon-64.png', 'icons/root-symbiosis-icon-192.png', 'icons/root-symbiosis-icon-512.png',
   'icons/root-symbiosis-icon-maskable-192.png', 'icons/root-symbiosis-icon-maskable-512.png', 'icons/root-symbiosis-apple-touch-icon.png', 'og.png']);
+var crypto = require('crypto');
+function h10(buf){ return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10); }
+/* each script as the page asks for it: js/<name>.js?v=<hash> */
+function stamped(html){ return SCRIPTS.map(function(f){ return f + '?v=' + html.toString().match(new RegExp(f.replace('.', '\\.') + '\\?v=([0-9a-f]+)'))[1]; }); }
+var JS1 = stamped(INDEX);
+/* a new version whose engine.js is the given bytes: index.html names their hash, as tools/stamp.js would */
+function withEngine(html, eng, tag){
+  return Buffer.from(html.toString('utf8').replace(/js\/engine\.js\?v=[0-9a-f]+/, 'js/engine.js?v=' + h10(eng)).replace(/<\/html>\s*$/, '<!-- ' + tag + ' -->\n</html>\n'));
+}
 
 (async function(){
   /* the shell list in sw.js matches files that really exist */
@@ -40,6 +49,8 @@ var SHELL_FILES = ['index.html'].concat(SCRIPTS, ['manifest.webmanifest', 'icons
   var w = boot();
   await w.install();
   check('install: every shell file saved', SHELL_FILES.every(function(f){ return !!w.cached(f); }));
+  check('install: every script saved under the exact address the page asks for', JS1.every(function(f, i){ var b = w.cached(f); return !!b && b.equals(fs.readFileSync(path.join(ROOT, SCRIPTS[i]))); }));
+  check('install: no script saved without its version', SCRIPTS.every(function(f){ return !w.cached(f); }));
   check('install: saved index is the app', w.cached('index.html').equals(INDEX));
   check('install: no "new version" note on a first install', !w.cached('__pending-update'));
 
@@ -59,14 +70,16 @@ var SHELL_FILES = ['index.html'].concat(SCRIPTS, ['manifest.webmanifest', 'icons
   w.net.offline = false;
 
   /* 3. a new version: all files downloaded, then saved together, windows told */
-  var v2 = newIndex('v2'), icon2 = png('new icon bytes');
+  var eng1 = fs.readFileSync(path.join(ROOT, 'js/engine.js'));
+  var eng2 = Buffer.from('/* engine v2 */\n' + eng1.toString('utf8'));
+  var v2 = withEngine(INDEX, eng2, 'v2'), icon2 = png('new icon bytes'), JS2 = stamped(v2);
   w.net.over[u('index.html')] = { body: v2 };
   w.net.over[u('icons/root-symbiosis-icon-192.png')] = { body: icon2 };
-  var eng2 = Buffer.from('/* engine v2 */\n' + fs.readFileSync(path.join(ROOT, 'js/engine.js'), 'utf8'));
   w.net.over[u('js/engine.js')] = { body: eng2 };
   await w.check();
   check('update: new index saved', w.cached('index.html').equals(v2));
-  check('update: the changed script saved with it', w.cached('js/engine.js').equals(eng2));
+  check('update: the changed script saved with it, under its new version', w.cached(JS2[1]).equals(eng2) && JS2[1] !== JS1[1]);
+  check('update: the previous version\'s engine kept until a newer version replaces it', !!w.cached(JS1[1]) && w.cached(JS1[1]).equals(eng1));
   check('update: new icon saved with it', w.cached('icons/root-symbiosis-icon-192.png').equals(icon2));
   check('update: open window told once', w.msgs.length === 1 && w.msgs[0] === 'updated');
 
@@ -139,10 +152,10 @@ var SHELL_FILES = ['index.html'].concat(SCRIPTS, ['manifest.webmanifest', 'icons
   /* 11. other files kept at run time are capped */
   var wr = boot(); await wr.install();
   for (var i = 0; i < 35; i++) await wr.get('README.md?v=' + i);
-  var extra = wr.store().e.filter(function(x){ return x.url.indexOf('?v=') > 0; });
+  var extra = wr.store().e.filter(function(x){ return x.url.indexOf('?v=') > 0 && x.url.indexOf(u('js/')) !== 0; });
   check('run-time copies capped at ' + wr.ctx.RUNTIME_MAX + ' (kept ' + extra.length + ')', extra.length === wr.ctx.RUNTIME_MAX);
   check('run-time cap keeps the newest', extra.some(function(x){ return /\?v=34$/.test(x.url); }) && !extra.some(function(x){ return /\?v=0$/.test(x.url); }));
-  check('run-time cap never drops the app', SHELL_FILES.every(function(f){ return !!wr.cached(f); }));
+  check('run-time cap never drops the app or its scripts', SHELL_FILES.concat(JS1).every(function(f){ return !!wr.cached(f); }));
 
   /* 12. another app's caches on the same site are left alone */
   var wc = boot(); await wc.install();
@@ -219,6 +232,69 @@ var SHELL_FILES = ['index.html'].concat(SCRIPTS, ['manifest.webmanifest', 'icons
   check('install and background update take turns (one at a time)', locks.log.maxHeld === 1 && locks.log.requests >= 3);
   check('after both: one whole new version saved', newW.cached('index.html').equals(v16));
   check('no lock support: still works', !boot().ctx.self.navigator.locks);
+
+  /* 16. tenth review 4.1: a page always gets exactly the script version it names, never a newer one */
+  var wv1 = boot(); await wv1.install();
+  var e2 = Buffer.from('/* e2 */\n' + eng1.toString('utf8')), e3 = Buffer.from('/* e3 */\n' + eng1.toString('utf8'));
+  var i2 = withEngine(INDEX, e2, 'r2'), i3 = withEngine(i2, e3, 'r3'), J2 = stamped(i2), J3 = stamped(i3);
+  wv1.net.over[u('index.html')] = { body: i2 }; wv1.net.over[u('js/engine.js')] = { body: e2 };
+  await wv1.check();
+  wv1.net.offline = true;
+  var old1 = await wv1.get(JS1[1]), new2 = await wv1.get(J2[1]);
+  check('offline: a page of the previous version still gets its own engine, not the newer one', old1.status === 200 && Buffer.from(await old1.arrayBuffer()).equals(eng1));
+  check('offline: a page of the new version gets the new engine', new2.status === 200 && Buffer.from(await new2.arrayBuffer()).equals(e2));
+  wv1.net.offline = false;
+  wv1.net.over[u('index.html')] = { body: i3 }; wv1.net.over[u('js/engine.js')] = { body: e3 };
+  await wv1.check();
+  check('after a third version: the current and previous engines kept, the oldest removed', !!wv1.cached(J3[1]) && !!wv1.cached(J2[1]) && !wv1.cached(JS1[1]));
+  var stale = await wv1.get(JS1[1]);
+  var staleBody = Buffer.from(await stale.arrayBuffer());
+  check('an old version no longer saved is never answered with the newer script from the network', stale.status === 503 && !staleBody.equals(e3));
+  check('the wrong version is not saved under the old address', !wv1.cached(JS1[1]));
+  var s16 = wv1.store(); s16.e = s16.e.filter(function(x){ return x.url !== u(J3[1]); });
+  var back = await wv1.get(J3[1]);
+  check('a current script missing from the copy is fetched, checked against its version and saved', back.status === 200 && !!wv1.cached(J3[1]) && wv1.cached(J3[1]).equals(e3));
+  /* the server still has the old engine while index.html already names the new one (a site part-way through updating) */
+  var e4 = Buffer.from('/* e4 */\n' + eng1.toString('utf8')), i4 = withEngine(i3, e4, 'r4');
+  wv1.net.over[u('index.html')] = { body: i4 };
+  var nMsgs = wv1.msgs.length;
+  await wv1.check();
+  check('a new index whose script the server can\'t give in that version: nothing saved', wv1.cached('index.html').equals(i3) && wv1.msgs.length === nMsgs && !wv1.cached(stamped(i4)[1]));
+  wv1.net.over[u('js/engine.js')] = { body: e4 };
+  await wv1.check();
+  check('once the server has it: the whole new version saved', wv1.cached('index.html').equals(i4) && wv1.cached(stamped(i4)[1]).equals(e4));
+
+  /* first install needs every script: none missing, none the wrong version */
+  var wf = boot(); wf.net.over[u('js/scene.js')] = { status: 503, body: 'busy' };
+  var f1 = false; try { await wf.install(); } catch (e) { f1 = true; }
+  check('first install with a script missing fails and saves no page', f1 && !wf.cached('index.html'));
+  var wg = boot(); wg.net.over[u('js/app.js')] = { body: '/* some other version */' };
+  var f2 = false; try { await wg.install(); } catch (e) { f2 = true; }
+  check('first install with a script of the wrong version fails and saves no page', f2 && !wg.cached('index.html'));
+  var wh = boot(); wh.net.over[u('og.png')] = { status: 503, body: 'busy' };
+  await wh.install();
+  check('first install with only a picture missing: the app and its scripts saved, the picture later', !!wh.cached('index.html') && JS1.every(function(f){ return !!wh.cached(f); }) && !wh.cached('og.png'));
+  delete wh.net.over[u('og.png')];
+  await wh.check();
+  check('the missing picture filled in on the next check', !!wh.cached('og.png'));
+  var wq = boot();
+  await wq.nav('');
+  check('first visit with nothing saved: page and every script saved together', !!wq.cached('index.html') && JS1.every(function(f){ return !!wq.cached(f); }));
+
+  /* moving from the copy kept by the older offline code (scripts saved without their version) */
+  var wm = boot(); await wm.install();
+  var sm = wm.store();
+  sm.e = sm.e.filter(function(x){ return x.url.indexOf(u('js/')) !== 0; });
+  SCRIPTS.forEach(function(f){ sm.e.push({ url: u(f), buf: fs.readFileSync(path.join(ROOT, f)), status: 200, headers: {} }); });
+  var wm2 = boot({ caches: wm.caches }); await wm2.install();
+  check('older copy: the new offline code saves each script by version and drops the unversioned copies', JS1.every(function(f){ return !!wm2.cached(f); }) && SCRIPTS.every(function(f){ return !wm2.cached(f); }));
+  var wm3c = H.makeCaches(), wm3s = await wm3c.open('symbiosis-shell');
+  wm3s.e.push({ url: u('index.html'), buf: INDEX, status: 200, headers: {} });
+  var wm3 = boot({ caches: wm3c }); wm3.net.offline = true;
+  var f3 = false; try { await wm3.install(); } catch (e) { f3 = true; }
+  check('a saved page without its scripts is never taken as a finished install', f3);
+  check('without Web Crypto the version check is skipped, not failed', await boot({ noCrypto: true }).ctx.hashOk(u(JS1[0]), Buffer.from('x')));
+  check('index.html reloads once if a script can\'t be had in its version', /rsl-js-retry/.test(INDEX.toString()));
 
   console.log((n - fails) + '/' + n + ' checks passed');
   process.exit(fails ? 1 : 0);

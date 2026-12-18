@@ -3,7 +3,9 @@
    No version number to bump. The app opens instantly from the cache, then the
    page sends "check": index.html is re-fetched, and if it came back different
    every shell file is downloaded and checked first. Only then are they saved,
-   index.html last. Cache Storage has no real transactions, so this is careful
+   index.html last. Each script is saved under the exact address index.html asks for (js/engine.js?v=<hash>) and only
+   after its bytes are checked against that hash, so a page always gets the script version it was built with, never a
+   newer or older one; the previous version's scripts are kept until a newer version replaces them. Cache Storage has no real transactions, so this is careful
    rather than atomic: if a write fails, the files already written are put back
    to their old copies where possible and the old index.html stays, so the app
    still opens. Only one update runs at a time, also across an installing and an
@@ -15,16 +17,10 @@ var CACHE_PREFIX = "symbiosis-";        /* unique to THIS app — see activate *
 var CACHE = "symbiosis-shell";          /* fixed name; never changes between deploys */
 var INDEX = "./index.html";
 
-/* The scripts in js/ are part of the shell: index.html names each with ?v=<its content hash> (tools/stamp.js), so any
-   change to a script also changes index.html, and update() then fetches every shell file and saves them together. */
+/* The scripts in js/ are not listed here: index.html names each one with ?v=<first 10 hex digits of its SHA-256>
+   (tools/stamp.js writes them), and that full address is the one saved. See scriptsOf(). */
 var SHELL = [
   INDEX,
-  "./js/i18n.js",
-  "./js/engine.js",
-  "./js/scene.js",
-  "./js/controls.js",
-  "./js/microscope.js",
-  "./js/app.js",
   "./manifest.webmanifest",
   "./icons/root-symbiosis-icon.svg",
   "./icons/root-symbiosis-favicon-64.png",
@@ -43,6 +39,30 @@ function abs(u){ return new URL(u, SCOPE).href; }
 var INDEX_URL = abs(INDEX);
 var SHELL_URLS = SHELL.map(abs);
 function fromCache(req){ return caches.open(CACHE).then(function(c){ return c.match(req); }); }
+
+/* ---- the scripts, each pinned to its version ----
+   The page loads js/<name>.js?v=<hash>. The cache keeps each script under that full address, so an older index.html
+   can only ever be given the scripts it names, and a newer script can never answer an older page. */
+var JS_DIR = abs("./js/");
+var SCRIPT_TAG = /<script src="(js\/[\w-]+\.js\?v=[0-9a-f]{10})"><\/script>/g;
+function isScript(url){ return url.indexOf(JS_DIR) === 0 && /^[\w-]+\.js\?v=[0-9a-f]{10}$/.test(url.slice(JS_DIR.length)); }
+function isJs(url){ return url.indexOf(JS_DIR) === 0 && /\.js(\?|$)/.test(url.slice(JS_DIR.length)); }
+/* the full addresses of the scripts an index.html loads, in order ([] if it names none) */
+function scriptsOf(buf){
+  var t = "", out = [], m;
+  try { t = new TextDecoder("utf-8").decode(buf); } catch (err) { return out; }
+  SCRIPT_TAG.lastIndex = 0;
+  while ((m = SCRIPT_TAG.exec(t))) out.push(abs(m[1]));
+  return out;
+}
+/* a script's bytes match the hash in its address. Without Web Crypto (very old browsers) the check is skipped. */
+function hex(ab){ return Array.prototype.map.call(new Uint8Array(ab), function(b){ return (b < 16 ? "0" : "") + b.toString(16); }).join(""); }
+function hashOk(url, buf){
+  var s = typeof crypto !== "undefined" && crypto && crypto.subtle;
+  if (!s || typeof s.digest !== "function") return Promise.resolve(true);
+  var want = url.slice(url.lastIndexOf("?v=") + 3);
+  return s.digest("SHA-256", buf).then(function(d){ return hex(d).slice(0, 10) === want; }, function(){ return false; });
+}
 
 function sameBytes(a, b){
   if (a.byteLength !== b.byteLength) return false;
@@ -115,7 +135,10 @@ function download(url){
     if (!res || res.status !== 200 || !typeFits(abs(url), res.headers.get("Content-Type"))) return null;
     return res.arrayBuffer().then(function(buf){
       if (!validFile(abs(url), buf)) return null;
-      return { url: abs(url), buf: buf, type: res.headers.get("Content-Type") || "" };
+      var it = { url: abs(url), buf: buf, type: res.headers.get("Content-Type") || "" };
+      if (!isScript(it.url)) return it;
+      /* the server only has its newest copy: if that is not the version asked for, it is not kept */
+      return hashOk(it.url, buf).then(function(ok){ return ok ? it : null; });
     });
   }).catch(function(){ return null; }).then(function(x){ clearTimeout(timer); return x; });
 }
@@ -213,52 +236,101 @@ function tellWindows(){
 /* Bring the saved app up to date, all or nothing.
    Resolves "changed" (a new version was saved), "same" (no new version) or
    "fail" (nothing new could be saved; the saved copy stays as it was).
-   If index.html changed but any other shell file failed, nothing is saved and
-   the next check tries again, so a new index.html is only saved together with
-   its files (see save() for what happens if writing itself fails).
-   With no saved app at all, a good index.html is saved on its own so the app
-   still opens offline. */
+   A new index.html is only saved together with every script it names (each checked against its hash) and every other
+   shell file, index.html written last (see save() for what happens if writing itself fails). The scripts of the
+   version it replaces stay in the cache as the previous version; older ones are removed.
+   With no saved app at all, the app is saved only if index.html and all of its scripts came back good (the icons and
+   pictures can follow later), so an offline copy never has a page without its scripts. */
+var PREV = abs("./__previous-scripts");
+function getScripts(urls){
+  return caches.open(CACHE).then(function(c){
+    return Promise.all(urls.map(function(u){
+      return c.match(u).then(function(hit){ return hit ? "have" : download(u); });
+    }));
+  }).then(function(list){
+    if (!list.every(Boolean)) return null;
+    return list.filter(function(x){ return x !== "have"; });
+  });
+}
+/* keep the scripts of the current and the previous version only (and no copies saved without a version) */
+function prune(keep){
+  return caches.open(CACHE).then(function(c){
+    return c.keys().then(function(keys){
+      return Promise.all(keys.map(function(k){ return isJs(k.url) && keep.indexOf(k.url) < 0 ? c.delete(k) : null; }));
+    });
+  }).catch(function(){});
+}
+function prevScripts(){
+  return fromCache(PREV).then(function(r){ return r ? r.text().then(function(t){ return JSON.parse(t); }) : []; })
+    .catch(function(){ return []; });
+}
+function setPrev(list){
+  return caches.open(CACHE).then(function(c){ return c.put(PREV, new Response(JSON.stringify(list))); }).catch(function(){});
+}
 function update(){
   return download(INDEX).then(function(ix){
     if (!ix) return "fail";
+    var js = scriptsOf(ix.buf);
+    if (!js.length) return "fail";
     return cachedBuf(INDEX_URL).then(function(old){
       var changed = !!old && !sameBytes(old, ix.buf);
       if (old && !changed){
-        return lastFull().then(function(t){
-          if (Date.now() - t <= DAY) return fillMissing().then(function(){ return "same"; });
+        return fillMissing().then(function(){
+          return prevScripts().then(function(p){ return prune(js.concat(p)); });
+        }).then(lastFull).then(function(t){
+          if (Date.now() - t <= DAY) return "same";
           return downloadAll(OTHERS).then(function(o){
             if (!o) return markFull(false).then(function(){ return "same"; });
             return save(o).then(markFull).then(function(){ return "same"; });
           });
         });
       }
-      return downloadAll(OTHERS).then(function(o){
-        if (o) return save([ix].concat(o)).then(function(ok){
-          return markFull(ok).then(function(){ return ok ? (changed ? "changed" : "same") : "fail"; });
+      return getScripts(js).then(function(sc){
+        if (!sc) return old ? markFull(false).then(function(){ return "fail"; }) : "fail";
+        return downloadAll(OTHERS).then(function(o){
+          if (!o && old) return markFull(false).then(function(){ return "fail"; });
+          var oldJs = old ? scriptsOf(old) : [];
+          return save(sc.concat(o || [], [ix])).then(function(ok){
+            if (!ok) return markFull(false).then(function(){ return "fail"; });
+            return setPrev(oldJs).then(function(){ return prune(js.concat(oldJs)); })
+              .then(function(){ return markFull(!!o); })
+              .then(function(){ return changed ? "changed" : "same"; });
+          });
         });
-        if (old) return markFull(false).then(function(){ return "fail"; });
-        return save([ix]).then(function(ok){ return markFull(false).then(function(){ return ok ? "same" : "fail"; }); });
       });
     });
   });
 }
-/* only shell files missing from the cache (e.g. after an install that lost one) */
+/* shell files and scripts of the saved index.html missing from the cache (e.g. after an install that lost one) */
 function fillMissing(){
-  return caches.open(CACHE).then(function(c){
-    return Promise.all(OTHERS.map(function(u){
-      return c.match(u).then(function(hit){ return hit ? null : download(u).then(function(x){ return x ? save([x]) : null; }); });
-    }));
+  return cachedBuf(INDEX_URL).then(function(ib){
+    var want = OTHERS.concat(ib ? scriptsOf(ib) : []);
+    return caches.open(CACHE).then(function(c){
+      return Promise.all(want.map(function(u){
+        return c.match(u).then(function(hit){ return hit ? null : download(u).then(function(x){ return x ? save([x]) : null; }); });
+      }));
+    });
   });
+}
+/* the saved app is whole: its index.html and every script it names are in the cache */
+function complete(){
+  return cachedBuf(INDEX_URL).then(function(ib){
+    var js = ib ? scriptsOf(ib) : [];
+    if (!js.length) return false;
+    return caches.open(CACHE).then(function(c){
+      return Promise.all(js.map(function(u){ return c.match(u); })).then(function(l){ return l.every(Boolean); });
+    });
+  }).catch(function(){ return false; });
 }
 
 /* Other pages and files fetched at run time (vendor/three.min.js for the 3D view, say) are kept too, but only the newest
    RUNTIME_MAX of them, so the cache can't grow without end (every ?query is a
    separate entry). */
 var RUNTIME_MAX = 20;
-var KEEP = SHELL_URLS.concat([STAMP, PENDING]);
+var KEEP = SHELL_URLS.concat([STAMP, PENDING, PREV]);
 function trim(c){
   return c.keys().then(function(keys){
-    var extra = keys.filter(function(k){ return KEEP.indexOf(k.url) < 0; });
+    var extra = keys.filter(function(k){ return KEEP.indexOf(k.url) < 0 && !isJs(k.url); });
     var drop = extra.slice(0, Math.max(0, extra.length - RUNTIME_MAX));
     return Promise.all(drop.map(function(k){ return c.delete(k); }));
   });
@@ -287,15 +359,18 @@ function offlinePage(){
   return new Response(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
-/* install: the app itself must be in the cache before this worker is allowed
-   to take over; if index.html can't be fetched and none is saved, installing
-   fails and the browser simply tries again on the next visit. Safe to take over
-   at once because the cache name is stable. */
+/* install: the whole app (index.html and every script it names, each the right version) must be in the cache before
+   this worker is allowed to take over; if it can't be, installing fails and the browser keeps the worker it has (or
+   none) and tries again on the next visit. Safe to take over at once because the cache name is stable. */
 self.addEventListener("install", function(e){
   e.waitUntil(
-    locked(update).then(function(st){
-      if (st === "changed") return setPending();
-      return fromCache(INDEX_URL).then(function(hit){ if (!hit) throw new Error("index.html not cached"); });
+    locked(function(){
+      return update().then(function(st){
+        return complete().then(function(ok){
+          if (!ok) throw new Error("app not completely saved");
+          if (st === "changed") return setPending();
+        });
+      });
     }).then(function(){ return self.skipWaiting(); })
   );
 });
@@ -316,9 +391,11 @@ self.addEventListener("activate", function(e){
 
 /* fetch:
    - the app's own page → the cached app, instantly; network only if nothing is
-     cached, and then saved only through save(), which checks it is the app
+     cached, and then the whole app is saved in the background by update()
    - other pages in this folder → network, then a saved copy, then an offline note
-   - shell files → their saved copy, whatever ?v= the page asks with (the copy is saved under its bare name)
+   - scripts in js/ → the saved copy of exactly the version asked for; if it is not saved, the network copy only when
+     its bytes match the version asked for, otherwise an error (the page then reloads once, see index.html)
+   - other shell files → their saved copy
    - other same-origin files → cache first, then network (newest 20 kept)
    - cross-origin → left alone (API calls etc. are the page's business)
    Freshness is handled by the "check" message, not here. */
@@ -347,14 +424,15 @@ self.addEventListener("fetch", function(e){
       fromCache(INDEX_URL).then(function(hit){
         if (hit) return hit;
         return fetch(req).then(function(res){
-          if (res && res.status === 200)
-            e.waitUntil(res.clone().arrayBuffer().then(function(buf){
-              return locked(function(){ return save([{ url: INDEX_URL, buf: buf, type: res.headers.get("Content-Type") || "" }]); });
-            }).catch(function(){}));
+          if (res && res.status === 200) e.waitUntil(locked(update).catch(function(){}));
           return res;
         }).catch(offlinePage);
       })
     );
+    return;
+  }
+  if (isJs(req.url)){
+    e.respondWith(scriptFor(e, req));
     return;
   }
   var shell = SHELL_URLS.indexOf(bare) >= 0;
@@ -368,6 +446,28 @@ self.addEventListener("fetch", function(e){
     })
   );
 });
+
+/* a script: the saved copy of exactly that address; otherwise the network's copy, kept only if it is the version
+   asked for. A wrong version is never handed to the page: it gets a 503 instead, and index.html reloads once. */
+function wrongVersion(){
+  return new Response("/* this version of the script is not available */", { status: 503, headers: { "Content-Type": "text/javascript" } });
+}
+function scriptFor(e, req){
+  return fromCache(req.url).then(function(hit){
+    if (hit) return hit;
+    return fetch(req).then(function(res){
+      if (!res || res.status !== 200 || !isScript(req.url)) return res;
+      return res.clone().arrayBuffer().then(function(buf){
+        if (!validFile(req.url, buf)) return wrongVersion();
+        return hashOk(req.url, buf).then(function(ok){
+          if (!ok) return wrongVersion();
+          if (res.type === "basic") e.waitUntil(locked(function(){ return save([{ url: req.url, buf: buf, type: res.headers.get("Content-Type") || "" }]); }));
+          return res;
+        });
+      });
+    });
+  });
+}
 
 /* "check" from a page: see update(). Several open windows can ask at once;
    they all share one run. */

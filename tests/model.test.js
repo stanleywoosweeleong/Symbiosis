@@ -760,6 +760,21 @@ check('and the light line says the curves are for a living plant', /has died, so
 M.preset(0); M.drainFF(); M.lcurve(); var lk0 = Array.prototype.slice.call(p.d.querySelectorAll('#lkey li')).find(function(li){ return /plant has died/.test(li.textContent); });
 check('a living plant does not show the no-sugar mark', lk0 && lk0.classList.contains('off'));
 
+/* 48. tenth review 4.2: P.rv is the share of the plant's root pieces that are alive, counted literally, and the same
+   pieces are alive for uptake, nodules and the drawing */
+function liveShare(m){ var a = 0; m.visN.forEach(function(i){ if (m.rootSt(i) > 0) a++; }); return { a: a, n: m.visN.length, s: a / m.visN.length }; }
+var dz = open({ 'rsl-crop': 'durian' }), DZ = dz.M;
+DZ.preset(byName(/^Waterlogged clay/)); DZ.drainFF(); days(DZ, 5);
+var ls5 = liveShare(DZ);
+check('waterlogged durian on day five: the living share of root pieces is the root viability', DZ.P.rv < 1 && Math.abs(ls5.s - DZ.P.rv) <= 1 / ls5.n, DZ.P.rv + ' vs ' + ls5.a + '/' + ls5.n);
+var dead5 = [], live5 = [], N5 = DZ.nodes(); DZ.visN.forEach(function(i){ (DZ.rootSt(i) ? live5 : dead5).push(N5[i].y); });
+var avg = function(l){ return l.reduce(function(a, b){ return a + b; }, 0) / l.length; };
+check('and the dead pieces are the deeper ones', dead5.length > 0 && avg(dead5) > avg(live5), avg(dead5) + ' ' + avg(live5));
+var rvOk = [1, .9, .685, .5, .2, 0].every(function(rv){ DZ.P.rv = rv; var q = liveShare(DZ); return Math.abs(q.s - rv) <= 1 / q.n; });
+check('for any root viability from all alive to all dead, that share of the pieces is alive', rvOk);
+DZ.P.rv = .5; var ls50 = liveShare(DZ), half = 0, NZ = DZ.nodes();
+check('a seedling\'s shallow roots die too: with half the root system dead, half the pieces are drawn dead', Math.abs(ls50.s - .5) <= 1 / ls50.n, ls50.a + '/' + ls50.n);
+
 /* 43. the whole state, now with the soil water, organic matter, averaged limits, locked phosphate, the crop and pending fertiliser */
 check('the full state lists the new parts of the model', ['omF=', 'soilW=', 'pondW=', 'limA=', 'pFix=', 'crop=', 'pend=['].every(function(k){ return M.state().indexOf(k) >= 0; }), M.state().slice(0, 200));
 console.log((n - fails) + '/' + n + ' checks passed');

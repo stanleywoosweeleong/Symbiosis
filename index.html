@@ -16,6 +16,11 @@
 var d=t=='dark'||(t!='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
 document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.pick=t;
 var f=0;try{f=+localStorage.getItem('rsl-fs')||0}catch(e){}if(f==1||f==2)document.documentElement.classList.add('fs'+f)})();</script>
+<script>/* if one of the app's scripts can't be had in the version this page names (the offline copy answers 503 rather than
+   hand over another version), reload once: the reload brings a page and scripts that belong together */
+(function(){var bad=0;addEventListener('error',function(e){var s=e.target;if(!s||s.tagName!='SCRIPT'||!/\/js\/[\w-]+\.js/.test(s.src||''))return;bad=1;
+try{if(sessionStorage.getItem('rsl-js-retry'))return;sessionStorage.setItem('rsl-js-retry','1')}catch(_){return}location.reload()},true);
+addEventListener('load',function(){if(!bad)try{sessionStorage.removeItem('rsl-js-retry')}catch(_){}})})();</script>
 <title>根系共生实验室 · Root symbiosis lab</title>
 <meta name="description" content="根系共生实验室：植物用糖和土里的真菌、根瘤菌、细菌交换水和养分。模拟、显微镜、挑战、测验。Root symbiosis lab: a plant, its roots and soil microbes trading sugar for water and nutrients. 中文 / English / Malay.">
 <meta property="og:type" content="website">
@@ -587,7 +592,7 @@ html:not([lang^=zh]) #limit{margin-left:.3em}
 <footer class="band" style="padding-top:0"><div class="wrap">A teaching model: rates are simplified so a growing season plays out in about two minutes. Each dot is a parcel of nutrient, not a single molecule.</div></footer>
 
 <script src="js/i18n.js?v=492450ce7f"></script>
-<script src="js/engine.js?v=4b44023088"></script>
+<script src="js/engine.js?v=288fc24636"></script>
 <script src="js/scene.js?v=b57fe722c8"></script>
 <script src="js/controls.js?v=bfdb7a2ae0"></script>
 <script src="js/microscope.js?v=d17093dd9d"></script>
