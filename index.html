@@ -95,7 +95,10 @@ section[id],main[id]{scroll-margin-top:calc(var(--hdr) + 8px)}
 
 /* simulation: on a phone the scene stays pinned at the top while the controls scroll beneath it */
 .app{display:grid;gap:16px}
-.stage{display:contents}
+.stage,.knobs{display:contents}
+/* phones read: scene, play bar, partners, soil, then the tap card, light and the results (the old order) */
+#inspect,.knobs>.panel{order:1}
+aside{order:2}
 .scene-wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
 .scv{position:relative;min-width:0}
 /* warnings sit on the picture itself, at the bottom of the soil, so they take no room under it */
@@ -360,12 +363,45 @@ footer{color:var(--mut);font-size:calc(17px*var(--k))}
 @media (min-width:820px){.qz{grid-template-columns:minmax(0,1fr) minmax(220px,.45fr);gap:24px}}
 @media (min-width:900px){
  h2.sec{font-size:calc(34px*var(--k))}
- .app{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:24px;align-items:start}
- .stage{display:block}
+ /* two columns: the scene with its controls under it on the left, the results on the right */
+ .app{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);grid-template-rows:auto 1fr;gap:24px;align-items:start}
+ .stage{display:block;grid-column:1;grid-row:1}
  .stage>*+*{margin-top:10px}
  .stage>.under{margin-top:9px}
+ .knobs{display:grid;gap:16px;grid-column:1;grid-row:2}
+ aside{grid-column:2;grid-row:1/span 2}
+ #inspect,.knobs>.panel,aside{order:0}
  .mgrid{grid-template-columns:minmax(0,2.2fr) minmax(280px,1fr);gap:24px;align-items:start}
  .src{columns:2 380px;column-gap:32px}
+}
+/* desktop: use the width. The page grows to 1680px. The scene, its play bar and the tap card stay in view
+   on the left, sized so that all of them fit the window's height; the controls and the results scroll
+   beside them, in one column, or from 1600px in two. Nothing moves on screens narrower than 1200px. */
+@media (min-width:1200px){
+ .wrap,.topbar,.intro{max-width:1680px}
+ .intro{padding-top:12px}
+ .intro p{max-width:110ch}
+ .app{--stw:58%;grid-template-columns:minmax(0,min(var(--stw),62%)) minmax(380px,1fr)}
+ .stage{grid-row:1/span 2}
+ .knobs{grid-column:2;grid-row:1}
+ aside{grid-column:2;grid-row:2}
+ .src{columns:3 360px}
+ .mgrid{grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr)}
+}
+/* tall enough for the scene to stay in view: about 400px under the scene holds the scenario name, the key,
+   the play bar and the tap card, and the scene's width is set so its height leaves that room */
+@media (min-width:1200px) and (min-height:780px){
+ .app{--stw:calc((100vh - var(--hdr) - 400px*var(--k)) / .76 + 62px)}
+ .stage{position:sticky;top:calc(var(--hdr) + 12px);max-height:calc(100vh - var(--hdr) - 24px);overflow-y:auto;scrollbar-width:thin;
+  display:flex;flex-direction:column}
+ .stage>*{flex:none}
+ /* when the key wraps onto more lines, the tap card gives up the room and scrolls inside itself */
+ .stage>#inspect{flex:0 1 auto;min-height:calc(118px*var(--k));overflow-y:auto;scrollbar-width:thin}
+}
+@media (min-width:1600px){
+ .app{grid-template-columns:minmax(0,min(var(--stw),50%)) minmax(340px,1fr) minmax(340px,1fr);grid-template-rows:auto}
+ .knobs{grid-column:2;grid-row:1}
+ aside{grid-column:3;grid-row:1}
 }
 @media (prefers-reduced-motion:reduce){.row i span,.bnav .prog i{transition:none}}
 /* text size: the Aa button steps every font size by --k */
@@ -433,6 +469,10 @@ html:not([lang^=zh]) #limit{margin-left:.3em}
     <div class="fert" role="group" aria-label="Add fertiliser"><span>Add fertiliser</span><button id="fertN" aria-label="Add nitrogen fertiliser">N</button><button id="fertP" aria-label="Add phosphorus fertiliser">P</button><button id="fertK" aria-label="Add potassium fertiliser">K</button></div>
     <span class="day" id="day">Day 0</span>
    </div>
+   <div id="inspect"><h3>Tap anything in the scene</h3><p id="insp0">The plant is a legume such as long bean, which is why its roots carry nodules. Roots, fungal threads, nodules, bacteria, nutrient particles, leaves or the sun: each one tells you its role in the exchange.</p></div>
+  </section>
+
+  <div class="knobs">
    <div class="ctl ptog" role="group" aria-labelledby="ptogh"><h2 id="ptogh">Crop and soil partners</h2><div class="seg crop" id="cropSeg" role="group" aria-label="Crop"><button id="cr-legume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c5 1 11-3 17-12 1 5-4 13-12 14-2 0-4-1-5-2z" fill="#5f9e3a"/><circle cx="8" cy="17" r="1.7" fill="#c6e8a8"/><circle cx="12" cy="14.4" r="1.7" fill="#c6e8a8"/><circle cx="15.6" cy="11" r="1.7" fill="#c6e8a8"/></svg><span>Legume</span></button><button id="cr-durian"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2 2.6 3-.8.2 3 2.9 1-1.8 2.6 1.8 2.6-2.9 1-.2 3-3-.8L12 22l-2-2.6-3 .8-.2-3-2.9-1 1.8-2.6-1.8-2.6 2.9-1 .2-3 3 .8z" fill="#8aa83a" stroke="#5d7424" stroke-width=".8"/><path d="M12 4V1.5" stroke="#6b4a22" stroke-width="2"/></svg><span>Durian</span></button><button id="cr-palm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V11" stroke="#7a5a32" stroke-width="2.4"/><path d="M12 11C8 7 4 8 2 10.5M12 11c4-4 8-3 10-.5M12 11c-1-4 0-7 0-9M12 11c-5-1-8 2-9 5.5M12 11c5-1 8 2 9 5.5" stroke="#3f8f3a" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span>Oil palm</span></button><button id="cr-chilli"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7c-1 7 3 12.5 11.5 14.5-6-4.5-7-9-6-14z" fill="#d23a2a"/><path d="M8 7.5c1-2.4 3.4-3.4 6.4-1.6M10 6.5 9 3" stroke="#3f8f3a" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span>Chilli</span></button></div><p class="cnote" id="cropNote"></p><div class="tog" id="partnerTog"></div></div>
    <div class="ctl" role="group" aria-labelledby="soilh"><h2 id="soilh">Soil and rain</h2>
     <div class="seg" role="group" aria-label="Soil texture"><button id="tx-sand">Sand</button><button id="tx-loam">Loam</button><button id="tx-clay">Clay</button></div>
@@ -441,10 +481,6 @@ html:not([lang^=zh]) #limit{margin-left:.3em}
     <label class="sl">Soil pH<input type="range" id="ph" min="40" max="90" value="65"><output id="phO"></output></label>
     <div class="rows soil" id="soilnow"></div>
    </div>
-   <div id="inspect"><h3>Tap anything in the scene</h3><p id="insp0">The plant is a legume such as long bean, which is why its roots carry nodules. Roots, fungal threads, nodules, bacteria, nutrient particles, leaves or the sun: each one tells you its role in the exchange.</p></div>
-  </section>
-
-  <aside>
    <div class="panel">
     <h2>Light and temperature</h2>
     <div class="seg" role="group" aria-label="Plant type"><button id="pl-sun">Sun plant</button><button id="pl-shade">Shade plant</button></div>
@@ -455,6 +491,9 @@ html:not([lang^=zh]) #limit{margin-left:.3em}
     <label class="sl">Temperature<input type="range" id="temp" min="0" max="40" value="20"><output id="tempO"></output></label>
     <button id="dn" class="wide">Day–night cycle: off</button>
    </div>
+  </div>
+
+  <aside>
    <div class="panel">
     <div class="big"><b id="bio">0</b><i class="of" translate="no">/ 100</i><span>plant size, limited by<span id="limit">—</span></span></div>
     <div class="gbar" aria-hidden="true"><i id="gfill"></i></div>
